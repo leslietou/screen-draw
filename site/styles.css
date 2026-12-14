@@ -17,6 +17,8 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* Each step is one stop: a flick always lands on the next one. */
+html { scroll-snap-type: y mandatory; }
 img, picture, video, canvas, svg { display: block; max-width: 100%; }
 img, video { height: auto; }
 p, li, h1, h2, h3, h4, h5, h6, td, dd { overflow-wrap: break-word; }
@@ -267,9 +269,11 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
 }
 
 /* ---------- steps (narration) ---------- */
-.steps { padding: 0 0 40vh; }
+.steps { padding: 0; }
 .step {
-  min-height: 92svh;
+  min-height: 100svh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -279,7 +283,6 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
   transition: opacity 420ms var(--ease), transform 520ms var(--ease);
 }
 .step.active { opacity: 1; transform: none; }
-.step.first { min-height: 100svh; }
 .chapter {
   display: flex;
   align-items: baseline;
@@ -484,13 +487,56 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
   #scene { border-radius: 9px; }
   .keyboard { display: none; }
   .keycast { display: flex; }
-  .steps { padding: 0 24px 30vh; }
-  .step { min-height: var(--mstep, 64svh); justify-content: flex-start; padding-top: 3svh; max-width: 34rem; }
-  .step.first { min-height: var(--mstep, 64svh); }
+  .steps { padding: 0 56px 0 24px; }
+  .step {
+    min-height: calc(100svh - var(--stageh, 36svh));
+    scroll-margin-top: var(--stageh, 36svh);
+    justify-content: center; padding: 16px 0 24px; max-width: 34rem;
+  }
+  .rail { right: 6px; }
   .chapter { margin-bottom: 16px; }
   .say { font-size: 22px; }
   .aside { font-size: 17px; }
   .pg-clear { margin-left: 0; }
   .pg-frame { aspect-ratio: 4 / 5; }
   .hero { padding-bottom: 140px; }
+}
+
+/* ---------- snap points outside the tour ---------- */
+.hero, .playground { scroll-snap-align: start; }
+.footer { scroll-snap-align: end; }
+
+/* ---------- chapter rail ---------- */
+.rail {
+  position: fixed; right: 14px; top: 50%; z-index: 20;
+  display: flex; flex-direction: column; align-items: flex-end;
+  transform: translateY(-50%);
+  opacity: 0; pointer-events: none;
+  transition: opacity 300ms var(--ease);
+}
+.rail.on { opacity: 1; pointer-events: auto; }
+.rail button {
+  position: relative;
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  width: 44px; height: 36px; padding: 0 9px 0 0;
+  border: 0; background: none; color: var(--fg); cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 500;
+}
+.rail i {
+  display: block; width: 6px; height: 6px; border-radius: 3px;
+  background: currentColor; opacity: 0.32;
+  transition: height 300ms var(--ease), opacity 200ms var(--ease);
+}
+.rail button[aria-current="step"] i { height: 22px; opacity: 1; }
+.rail button:hover i { opacity: 0.8; }
+.rail span {
+  position: absolute; right: 30px; white-space: nowrap;
+  padding: 5px 10px; border-radius: 8px;
+  background: var(--fg); color: var(--bg);
+  opacity: 0; transform: translateX(6px);
+  transition: opacity 160ms var(--ease), transform 200ms var(--ease);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .rail button:hover span, .rail button:focus-visible span { opacity: 1; transform: none; }
 }

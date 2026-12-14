@@ -204,9 +204,9 @@
 
   // Annotation chapter marks
   mark("circle", { d: roughEllipse(302, 458, 238, 92, 11, 4), stroke: C.red, "stroke-width": 7 });
-  const arrowPts = bezierPts([548, 420], [720, 330], [950, 250], [1160, 270], 24);
-  mark("arrow", { d: arrowD(arrowPts, 21, 2.4, 26), stroke: C.red, "stroke-width": 7 });
-  mark("box", { d: roughRect(96, 118, 392, 102, 31, 2.6), stroke: C.red, "stroke-width": 6 });
+  const ARROW = [[548, 420], [1140, 272]];
+  mark("arrow", { d: arrowD(ARROW, 21, 2.4, 26), stroke: C.red, "stroke-width": 7 });
+  mark("box", { d: roughRect(96, 118, 392, 102, 31, 2.6), stroke: C.red, "stroke-width": 6, "vector-effect": "non-scaling-stroke" });
   mark("under", { d: roughLine([124, 268], [520, 262], 41, 2), stroke: C.blue, "stroke-width": 6 });
   const wavePts = [];
   for (let i = 0; i <= 40; i++) wavePts.push([124 + i * 7, 612 + Math.sin(i * 0.9) * 7]);
@@ -235,6 +235,7 @@
   const B = {};
   ["boxA", "boxB", "boxC", "diamond", "ab", "bc", "ad"].forEach((k) => {
     B[k] = el("path", { pathLength: 1, "stroke-dasharray": 1, "stroke-dashoffset": 1, opacity: 0, fill: "none",
+      ...(k.length > 2 ? { "vector-effect": "non-scaling-stroke" } : {}),
       stroke: k === "diamond" ? C.red : k.length === 2 ? INK : C.blue, "stroke-width": 5, "stroke-linecap": "round", "stroke-linejoin": "round" }, boardMarks);
   });
   const hatchC = el("rect", { x: 0, y: 0, width: 0, height: 0, fill: "url(#hatch)", opacity: 0 }, boardMarks);
@@ -334,7 +335,7 @@
   function resetScene() {
     state = { cursor: [720, 520], cursorMode: "pointer", color: C.red, tool: "pen", toolbar: 0, toast: null, glow: C.red, theme: "night" };
     for (const k in M) { M[k].setAttribute("opacity", 0); M[k].setAttribute("stroke-dashoffset", 1); M[k].removeAttribute("transform"); }
-    for (const k in B) { B[k].setAttribute("opacity", 0); B[k].setAttribute("stroke-dashoffset", 1); }
+    for (const k in B) { B[k].setAttribute("opacity", 0); B[k].setAttribute("stroke-dashoffset", 1); B[k].removeAttribute("transform"); }
     for (const k in labels) { labels[k].textContent = ""; }
     shipText.textContent = ""; shipText.setAttribute("opacity", 0);
     slide1.setAttribute("opacity", 1); slide1.removeAttribute("transform");
@@ -353,6 +354,7 @@
   function draw(id, p) {
     const m = M[id] || B[id];
     m.setAttribute("opacity", p > 0 ? (m.dataset.max || 1) : 0);
+    m.setAttribute("stroke-dasharray", 1);
     m.setAttribute("stroke-dashoffset", 1 - p);
   }
   function fade(id, o) { const m = M[id]; if (+m.getAttribute("opacity") > 0) m.setAttribute("opacity", o * (m.dataset.max || 1)); }
@@ -369,6 +371,27 @@
     draw(id, p);
     if (p > 0 && p < 1) state.cursor = along(M[id] || B[id], p);
   }
+  // Shapes are dragged corner to corner in the app, so they grow from the
+  // press point instead of being traced like a pen stroke.
+  function growShape(node, p, x0, y0) {
+    node.setAttribute("opacity", p > 0 ? 1 : 0);
+    node.setAttribute("stroke-dasharray", "none");
+    const k = Math.max(0.001, p);
+    node.setAttribute("transform", p >= 1 ? "" : `translate(${x0} ${y0}) scale(${k}) translate(${-x0} ${-y0})`);
+  }
+  function dragBox(id, p, from, to) {
+    growShape(M[id], p, from[0], from[1]);
+    if (p > 0 && p < 1) state.cursor = [lerp(from[0], to[0], p), lerp(from[1], to[1], p)];
+  }
+  // Arrows are dragged from tail to tip; the head rides the cursor.
+  function dragArrow(p) {
+    const [a, b] = ARROW;
+    const e = [lerp(a[0], b[0], Math.max(p, 0.02)), lerp(a[1], b[1], Math.max(p, 0.02))];
+    M.arrow.setAttribute("d", arrowD([a, e], 21, 2.4, 26 * Math.min(1, 0.4 + p)));
+    M.arrow.setAttribute("opacity", p > 0 ? 1 : 0);
+    M.arrow.setAttribute("stroke-dashoffset", 0);
+    if (p > 0 && p < 1) state.cursor = e;
+  }
   // Glides through a list of points, pausing briefly on each.
   function tour(pts, p) {
     const n = pts.length - 1;
@@ -381,7 +404,8 @@
   function wobbleAmp() { return state.sketch ?? 2.4; }
 
   /* ---------- board geometry ---------- */
-  function boardGeometry(moveB, amp, elbow) {
+  function boardGeometry(moveB, amp, elbow, bd = {}) {
+    const part = (k, a, b) => { const q = bd[k]; return q > 0 && q < 1 ? [lerp(a[0], b[0], q), lerp(a[1], b[1], q)] : b; };
     const A = { x: 220, y: 300, w: 260, h: 130 };
     const Bx = { x: 640, y: lerp(300, 520, moveB), w: 260, h: 130 };
     const Cx = { x: 1040, y: 520, w: 260, h: 130 };
@@ -394,8 +418,10 @@
       const pts = [a1, [mx, a1[1]], [mx, b1[1]], b1];
       ab = arrowD(pts, 7, amp * 0.6, 20);
     } else {
-      ab = arrowD([a1, b1], 7, amp * 0.6, 20);
+      ab = arrowD([a1, part("ab", a1, b1)], 7, amp * 0.6, 20);
     }
+    const c0 = [Bx.x + Bx.w + 10, Bx.y + Bx.h / 2], c1 = [Cx.x - 10, Cx.y + Cx.h / 2];
+    const d0 = [A.x + A.w / 2, A.y + A.h + 10], d1 = [D.cx, D.cy - D.h / 2 - 10];
     return {
       A, B: Bx, C: Cx, D,
       boxA: roughRect(A.x, A.y, A.w, A.h, 101, amp),
@@ -403,9 +429,16 @@
       boxC: roughRect(Cx.x, Cx.y, Cx.w, Cx.h, 303, amp),
       diamond: roughDiamond(D.cx, D.cy, D.w, D.h, 404, amp),
       ab,
-      bc: arrowD([[Bx.x + Bx.w + 10, Bx.y + Bx.h / 2], [Cx.x - 10, Cx.y + Cx.h / 2]], 8, amp * 0.6, 20),
-      ad: arrowD([[A.x + A.w / 2, A.y + A.h + 10], [D.cx, D.cy - D.h / 2 - 10]], 9, amp * 0.6, 20),
+      bc: arrowD([c0, part("bc", c0, c1)], 8, amp * 0.6, 20),
+      ad: arrowD([d0, part("ad", d0, d1)], 9, amp * 0.6, 20),
       bEnd: b1,
+      ends: { ab: part("ab", a1, b1), bc: part("bc", c0, c1), ad: part("ad", d0, d1) },
+      corners: {
+        boxA: [[A.x - 4, A.y], [A.x + A.w, A.y + A.h]],
+        boxB: [[Bx.x - 4, Bx.y], [Bx.x + Bx.w, Bx.y + Bx.h]],
+        boxC: [[Cx.x - 4, Cx.y], [Cx.x + Cx.w, Cx.y + Cx.h]],
+        diamond: [[D.cx - D.w / 2, D.cy - D.h / 2], [D.cx + D.w / 2, D.cy + D.h / 2]],
+      },
     };
   }
   function placeLabel(k, box, p) {
@@ -428,14 +461,14 @@
 
     // 2. Tools and colors
     { ch: [2, "Tools and <em>colors</em>"], say: "<kbd>A</kbd> for an arrow.", keys: [[0.05, K("a")]],
-      run(t) { state.cursorMode = "draw"; state.tool = "arrow"; moveCursor([480, 390], [548, 420], seg(t, 0, 0.25)); drawWithCursor("arrow", easeInOut(seg(t, 0.25, 0.8))); } },
+      run(t) { state.cursorMode = "draw"; state.tool = "arrow"; moveCursor([480, 390], [548, 420], seg(t, 0, 0.25)); dragArrow(easeInOut(seg(t, 0.25, 0.8))); } },
     { say: "<kbd>R</kbd> for a box. <kbd>C</kbd> for a circle. <kbd>D</kbd> for a diamond.", keys: [[0.05, K("r")]],
-      run(t) { state.cursorMode = "draw"; state.tool = "rect"; moveCursor([1160, 270], [92, 118], seg(t, 0, 0.25)); drawWithCursor("box", easeInOut(seg(t, 0.25, 0.85))); } },
+      run(t) { state.cursorMode = "draw"; state.tool = "rect"; moveCursor([1140, 272], [92, 118], seg(t, 0, 0.25)); dragBox("box", easeInOut(seg(t, 0.3, 0.8)), [92, 118], [488, 220]); } },
     { say: "Number keys <kbd>1</kbd> to <kbd>5</kbd> switch colors. <kbd>G</kbd> rolls a random gradient.", keys: [[0.02, K("4")], [0.5, K("g")]],
       run(t) {
         state.cursorMode = "draw"; state.tool = "pen";
         state.color = t > 0.04 ? C.blue : C.red; if (t > 0.52) state.color = "grad";
-        moveCursor([92, 118], [124, 268], seg(t, 0, 0.12));
+        moveCursor([488, 220], [124, 268], seg(t, 0, 0.12));
         drawWithCursor("under", easeInOut(seg(t, 0.12, 0.45)));
         if (t > 0.45) moveCursor([520, 262], [124, 612], seg(t, 0.45, 0.58));
         drawWithCursor("wave", easeInOut(seg(t, 0.58, 0.92)));
@@ -450,8 +483,8 @@
     { say: "<kbd>E</kbd> erases a whole mark in one swipe. <kbd>X</kbd> clears the lot.", aside: "<kbd>[</kbd> and <kbd>]</kbd> make lines thinner and wider.", keys: [[0.02, K("e")], [0.55, K("x")]],
       run(t) {
         state.cursorMode = "draw"; state.tool = "eraser"; state.color = C.yellow;
-        moveCursor([1150, 222], [760, 330], seg(t, 0, 0.18));
-        if (t > 0.18) { moveCursor([760, 330], [980, 250], seg(t, 0.18, 0.42)); fade("arrow", 1 - seg(t, 0.25, 0.4)); }
+        moveCursor([1150, 222], [830, 280], seg(t, 0, 0.18));
+        if (t > 0.18) { moveCursor([830, 280], [890, 410], seg(t, 0.18, 0.42)); fade("arrow", 1 - seg(t, 0.25, 0.4)); }
         if (t > 0.57) { const o = 1 - easeOut(seg(t, 0.57, 0.8)); marks.setAttribute("opacity", o); }
       } },
 
@@ -460,7 +493,7 @@
       clearsBefore: true,
       run(t) {
         state.toolbar = 1; state.cursorMode = "draw"; state.tool = "line"; state.color = C.yellow;
-        moveCursor([980, 250], [760, 832], seg(t, 0, 0.2));
+        moveCursor([890, 410], [760, 832], seg(t, 0, 0.2));
         const p = easeInOut(seg(t, 0.25, 0.75));
         draw("sline", p); if (p > 0 && p < 1) state.cursor = [lerp(760, 1300, p), 832];
       } },
@@ -619,7 +652,8 @@
       run(t) {
         state.halo = 1; state.board = 1; state.toolbar = 1; state.cursorMode = "pointer"; state.moveB = 1; state.typeA = 1; state.typeB = 1;
         const p = easeOut(seg(t, 0.15, 0.5));
-        state.boardDraw = { boxA: 1, boxB: 1, ab: 1, boxC: p, bc: p };
+        state.boardDraw = { boxA: 1, boxB: 1, ab: 1, boxC: p > 0 ? 1 : 0, bc: p > 0 ? 1 : 0 };
+        state.boardPop = { boxC: p, bc: p };
         state.boardCursor = ["static", [900, 700]];
         state.typeC = seg(t, 0.55, 0.8);
       } },
@@ -761,11 +795,15 @@
   /* ---------- per-frame render ---------- */
   function renderBoard() {
     const amp = wobbleAmp();
-    const g = boardGeometry(state.moveB || 0, amp, state.elbow || 0);
     const bd = state.boardDraw || {};
+    const g = boardGeometry(state.moveB || 0, amp, state.elbow || 0, bd);
+    const pop = state.boardPop || {};
     for (const k of ["boxA", "boxB", "boxC", "diamond", "ab", "bc", "ad"]) {
       B[k].setAttribute("d", g[k]);
-      draw(k, bd[k] || 0);
+      const q = bd[k] || 0;
+      if (g.corners[k] && q > 0 && q < 1) growShape(B[k], q, g.corners[k][0][0], g.corners[k][0][1]);
+      else draw(k, q > 0 ? 1 : 0);
+      if (pop[k] !== undefined && q > 0) B[k].setAttribute("opacity", pop[k]);
     }
     placeLabel("A", g.A, state.typeA || 0);
     placeLabel("B", g.B, state.typeB || 0);
@@ -785,9 +823,8 @@
       if (what === "static") state.cursor = p;
       else if (what === "moveB") state.cursor = [770, lerp(365, 585, state.moveB || 0)];
       else if (what === "labels") state.cursor = p < 0.47 ? [350, 365] : [770, 585];
-      else if (B[what] && p > 0 && p < 1) state.cursor = along(B[what], p);
-      else if (B[what] && p >= 1) state.cursor = along(B[what], 1);
-      else if (B[what]) state.cursor = along(B[what], 0);
+      else if (g.corners[what]) { const [a, b] = g.corners[what]; const q = clamp(p); state.cursor = [lerp(a[0], b[0], q), lerp(a[1], b[1], q)]; }
+      else if (g.ends[what]) state.cursor = p > 0 ? g.ends[what] : along(B[what], 0);
       if (what === "moveB" && p < 1) state.cursor = [lerp(1160, 770, easeInOut(p)), 365];
     }
     if (state.dblclick) {
@@ -889,8 +926,53 @@
   const hero = document.querySelector(".hero");
   const wm = document.querySelector(".wordmark-line path");
   const mq = window.matchMedia("(max-width: 999px)");
-  let lastKey = "";
+  const tourEl = document.getElementById("tour");
+  const rail = document.getElementById("rail");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   let ticking = false;
+
+  /* Each step plays on its own once it lands. Scrolling only picks the step. */
+  let activeIdx = -2, playStart = 0, raf = 0;
+  const stepDur = (s) => s.dur || 3000;
+  function setActive(idx) {
+    activeIdx = idx;
+    cancelAnimationFrame(raf);
+    steps.forEach((s, i) => s.node.classList.toggle("active", i === idx));
+    railBtns.forEach((b) => (b.chIdx === chapterOf(idx) ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+    if (idx < 0) { render(0, 0); return; }
+    playStart = performance.now();
+    raf = requestAnimationFrame(play);
+  }
+  // Lets the screenshot script freeze a step at a given moment.
+  window.__sdFreeze = (i, t) => { cancelAnimationFrame(raf); render(i, t); };
+  function play(now) {
+    const t = reduce.matches ? 1 : clamp((now - playStart) / stepDur(steps[activeIdx]));
+    render(activeIdx, t);
+    if (t < 1) raf = requestAnimationFrame(play);
+  }
+
+  /* Chapter rail: jump straight to any chapter, or to the playground. */
+  const chapters = [];
+  steps.forEach((s, i) => { if (s.ch) chapters.push(i); });
+  const chapterOf = (i) => { let c = -1; chapters.forEach((ci) => { if (i >= ci) c = ci; }); return c; };
+  const railBtns = [];
+  const railEl = document.getElementById("rail");
+  chapters.forEach((ci) => {
+    const s = steps[ci];
+    const name = s.ch[1].replace(/<[^>]+>/g, "");
+    const b = document.createElement("button");
+    b.type = "button"; b.chIdx = ci;
+    b.setAttribute("aria-label", `Chapter ${s.ch[0]}: ${name}`);
+    b.innerHTML = `<span>${name}</span><i></i>`;
+    b.addEventListener("click", () => s.node.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "start" }));
+    railEl.appendChild(b);
+    railBtns.push(b);
+  });
+  const tryBtn = document.createElement("button");
+  tryBtn.type = "button"; tryBtn.setAttribute("aria-label", "Try it yourself");
+  tryBtn.innerHTML = `<span>Try it</span><i></i>`;
+  tryBtn.addEventListener("click", () => document.getElementById("playground").scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "start" }));
+  railEl.appendChild(tryBtn);
 
   function frame() {
     ticking = false;
@@ -902,30 +984,67 @@
     display.style.setProperty("--intro-scale", (0.9 + 0.1 * easeOut(heroP)).toFixed(4));
     display.style.setProperty("--intro-y", `${(1 - easeOut(heroP)) * (narrow ? 0 : 40)}px`);
 
-    let anchor, idx = 0, t = 0;
+    // Which step sits in the middle of the reading area.
+    let anchor;
     if (narrow) {
-      const stageBottom = stageCol.getBoundingClientRect().height;
-      document.documentElement.style.setProperty("--mstep", `${Math.max(320, vh - stageBottom)}px`);
-      anchor = vh - 0.04 * vh;
+      const sh = stageCol.getBoundingClientRect().height;
+      document.documentElement.style.setProperty("--stageh", `${Math.round(sh)}px`);
+      anchor = sh + (vh - sh) / 2;
     } else {
       anchor = vh * 0.5;
     }
+    let idx = -1;
     for (let i = 0; i < steps.length; i++) {
-      const r = steps[i].node.getBoundingClientRect();
-      const p = (anchor - r.top) / r.height;
-      if (p >= 0) { idx = i; t = clamp(p); }
+      if (steps[i].node.getBoundingClientRect().top <= anchor) idx = i;
     }
-    const key = idx + ":" + t.toFixed(4);
-    if (key !== lastKey) {
-      lastKey = key;
-      steps.forEach((s, i) => s.node.classList.toggle("active", i === idx));
-      render(idx, t);
-    }
+    if (idx !== activeIdx) setActive(idx);
+
+    const tr = tourEl.getBoundingClientRect();
+    rail.classList.toggle("on", tr.top < vh * 0.5 && tr.bottom > vh * 0.5);
 
     // Footer underline draws as the footer arrives.
     const fr = document.getElementById("footer").getBoundingClientRect();
     wm.style.setProperty("--wm", (1 - easeOut(clamp((vh - fr.top) / (vh * 0.7)))).toFixed(4));
   }
+  /* Wheel and trackpad: one gesture moves exactly one step.
+     Browsers' own snapping can skip steps on a hard flick or bounce back on a
+     soft one, so the tour takes over the wheel between the top and the playground. */
+  const playgroundEl = document.getElementById("playground");
+  const stops = () => [0, ...steps.map((s) => s.node.getBoundingClientRect().top + window.scrollY), playgroundEl.getBoundingClientRect().top + window.scrollY];
+  let wheelLock = 0, lastWheel = 0;
+  function nearestStop(list) {
+    let best = 0;
+    list.forEach((y, i) => { if (Math.abs(y - window.scrollY) < Math.abs(list[best] - window.scrollY)) best = i; });
+    return best;
+  }
+  function goTo(y) {
+    window.scrollTo({ top: Math.round(y), behavior: reduce.matches ? "auto" : "smooth" });
+  }
+  window.addEventListener("wheel", (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; // pinch zoom, sideways
+    const list = stops();
+    const pgTop = list[list.length - 1];
+    const now = performance.now();
+    const quiet = now - lastWheel > 220;
+    lastWheel = now;
+    // Inside the playground and footer, scroll normally (except scrolling back up into the tour),
+    // but swallow the leftover momentum of the flick that brought you here.
+    if (window.scrollY > pgTop + 2 || (window.scrollY >= pgTop - 2 && e.deltaY > 0)) {
+      if (now < wheelLock && !quiet) { e.preventDefault(); wheelLock = Math.max(wheelLock, now + 120); }
+      return;
+    }
+    e.preventDefault();
+    // Ignore the rest of a gesture, including trackpad momentum.
+    if (now < wheelLock && !quiet) { wheelLock = Math.max(wheelLock, now + 120); return; }
+    if (now < wheelLock - 400) return;
+    if (Math.abs(e.deltaY) < 3) return;
+    const i = nearestStop(list);
+    const next = Math.max(0, Math.min(list.length - 1, i + (e.deltaY > 0 ? 1 : -1)));
+    if (next === i) return;
+    wheelLock = now + 650;
+    goTo(list[next]);
+  }, { passive: false });
+
   function request() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
   window.addEventListener("scroll", request, { passive: true });
   window.addEventListener("resize", request);
