@@ -26,6 +26,13 @@ struct ToolbarView: View {
         store.settings.shortcuts.drawCombo(a).map { " (\($0.display))" } ?? ""
     }
 
+    /// The key shown on a button. Only short keys fit, so combos with modifiers stay in the tooltip.
+    private func hint(_ a: Action) -> String? {
+        guard store.settings.toolbar.showKeyHints, let c = store.settings.shortcuts.drawCombo(a) else { return nil }
+        let s = c.display
+        return s.count <= 2 ? s : nil
+    }
+
     private let tools: [(Tool, Action)] = [
         (.pen, .pen), (.highlighter, .highlighter), (.line, .line), (.arrow, .arrow),
         (.rectangle, .rectangle), (.ellipse, .ellipse), (.text, .text), (.eraser, .eraser),
@@ -46,17 +53,19 @@ struct ToolbarView: View {
     private var mainRow: some View {
         HStack(spacing: 2) {
             ForEach(tools, id: \.0) { tool, action in
-                ToolButton(symbol: tool.symbol, label: tool.title + key(action), selected: d.tool == tool) { perform(action) }
+                ToolButton(symbol: tool.symbol, label: tool.title + key(action), selected: d.tool == tool, hint: hint(action)) { perform(action) }
             }
             Spacer().frame(width: 14)
             ForEach(0..<5, id: \.self) { i in
                 let selected = d.gradient == nil && d.colorIndex == i
-                Button { perform([Action.color1, .color2, .color3, .color4, .color5][i]) } label: {
+                let action = [Action.color1, .color2, .color3, .color4, .color5][i]
+                Button { perform(action) } label: {
                     Circle()
                         .fill(Color(cgColor: d.colors[i].cgColor))
                         .frame(width: 16, height: 16)
                         .overlay(Circle().strokeBorder(Color.white.opacity(selected ? 1 : 0.25), lineWidth: selected ? 2 : 1))
                         .frame(width: 26, height: 30)
+                        .overlay(alignment: .bottomTrailing) { KeyHint(text: hint(action), selected: false) }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -69,28 +78,29 @@ struct ToolbarView: View {
                     .frame(width: 16, height: 16)
                     .overlay(Circle().strokeBorder(Color.white.opacity(d.gradient != nil ? 1 : 0.25), lineWidth: d.gradient != nil ? 2 : 1))
                     .frame(width: 26, height: 30)
+                    .overlay(alignment: .bottomTrailing) { KeyHint(text: hint(.gradient), selected: false) }
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Random gradient" + key(.gradient))
             .accessibilityLabel("Random gradient")
             Spacer().frame(width: 14)
-            ToolButton(symbol: "minus", label: "Thinner" + key(.thinner), selected: false) { perform(.thinner) }
+            ToolButton(symbol: "minus", label: "Thinner" + key(.thinner), selected: false, hint: hint(.thinner)) { perform(.thinner) }
             Text("\(Int(d.width))")
                 .font(.system(size: 12, weight: .semibold).monospacedDigit())
                 .foregroundStyle(.white.opacity(0.85))
                 .frame(width: 22)
                 .accessibilityLabel("Width \(Int(d.width))")
-            ToolButton(symbol: "plus", label: "Wider" + key(.wider), selected: false) { perform(.wider) }
+            ToolButton(symbol: "plus", label: "Wider" + key(.wider), selected: false, hint: hint(.wider)) { perform(.wider) }
             Spacer().frame(width: 14)
             ToolButton(symbol: d.fadeEnabled ? "timer" : "infinity",
                        label: (d.fadeEnabled ? "Fade on. Turn off" : "Fade off. Turn on") + key(.fade),
-                       selected: false) { perform(.fade) }
+                       selected: false, hint: hint(.fade)) { perform(.fade) }
             ToolButton(symbol: "arrow.uturn.backward", label: "Undo (⌘Z)", selected: false) { perform(.undo) }
                 .disabled(!model.canUndo).opacity(model.canUndo ? 1 : 0.4)
             ToolButton(symbol: "arrow.uturn.forward", label: "Redo (⇧⌘Z)", selected: false) { perform(.redo) }
                 .disabled(!model.canRedo).opacity(model.canRedo ? 1 : 0.4)
-            ToolButton(symbol: "trash", label: "Clear" + key(.clear), selected: false) { perform(.clear) }
+            ToolButton(symbol: "trash", label: "Clear" + key(.clear), selected: false, hint: hint(.clear)) { perform(.clear) }
                 .disabled(!model.hasMarks).opacity(model.hasMarks ? 1 : 0.4)
             Spacer().frame(width: 14)
             ToolButton(symbol: "xmark", label: "Stop annotating (Esc)", selected: false) { perform(.stop) }
@@ -107,6 +117,7 @@ struct ToolButton: View {
     let symbol: String
     let label: String
     let selected: Bool
+    var hint: String? = nil
     let action: () -> Void
     @State private var hover = false
 
@@ -120,11 +131,30 @@ struct ToolButton: View {
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(selected ? Color.white : Color.white.opacity(hover ? 0.12 : 0))
                 )
+                .overlay(alignment: .bottomTrailing) { KeyHint(text: hint, selected: selected) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
         .help(label)
         .accessibilityLabel(label)
+    }
+}
+
+/// The small key letter in a toolbar button's corner.
+struct KeyHint: View {
+    let text: String?
+    let selected: Bool
+
+    var body: some View {
+        if let text {
+            Text(text)
+                .font(.system(size: 8, weight: .semibold, design: .rounded))
+                .foregroundStyle(selected ? Color.black.opacity(0.5) : Color.white.opacity(0.5))
+                .padding(.trailing, 1)
+                .offset(y: 1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }

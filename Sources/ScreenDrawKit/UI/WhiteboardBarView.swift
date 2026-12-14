@@ -12,7 +12,8 @@ struct WhiteboardBarView: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            ToolButton(symbol: Tool.diamond.symbol, label: "Diamond" + key(.diamond), selected: d.tool == .diamond) {
+            ToolButton(symbol: Tool.diamond.symbol, label: "Diamond" + key(.diamond), selected: d.tool == .diamond,
+                       hint: store.settings.toolbar.showKeyHints ? store.settings.shortcuts.drawCombo(.diamond).map(\.display).flatMap { $0.count <= 2 ? $0 : nil } : nil) {
                 AppController.shared.perform(.diamond)
             }
             ToolButton(symbol: ex.elbowArrows ? "arrow.turn.down.right" : "arrow.right",

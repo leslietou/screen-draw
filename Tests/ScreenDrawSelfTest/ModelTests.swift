@@ -208,6 +208,10 @@ struct SettingsTests {
         check(s.drawing.width == 9)
         check(s.drawing.fadeSeconds == 3)
         check(s.halo.size == HaloSettings().size)
+        // Settings saved before key hints existed still get them, on.
+        let old = Settings.decode(Data(#"{"toolbar":{"visible":false}}"#.utf8))
+        check(old.toolbar.visible == false)
+        check(old.toolbar.showKeyHints == true)
     }
 
     func roundTripWithOptionalsAndShortcuts() throws {

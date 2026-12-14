@@ -30,6 +30,11 @@ struct GeneralSettingsView: View {
                 Toggle("Show the tool and color next to the cursor", isOn: $store.settings.general.showToolIndicator)
                 Toggle("Show short tips on screen", isOn: $store.settings.general.showToasts)
             }
+            Section {
+                Toggle("Show shortcut keys on the toolbar", isOn: $store.settings.toolbar.showKeyHints)
+            } header: { Text("Toolbar") } footer: {
+                Text("Hovering over a button always shows its shortcut.").font(.callout).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
     }

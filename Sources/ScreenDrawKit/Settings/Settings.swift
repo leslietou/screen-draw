@@ -96,6 +96,8 @@ public struct HaloSettings: Codable, Equatable {
 
 public struct ToolbarSettings: Codable, Equatable {
     public var visible = true
+    /// Each toolbar button shows its key, so new users needn't memorize them.
+    public var showKeyHints = true
     /// Center of the toolbar as a fraction of its screen. Nil means top center.
     public var x: Double? = nil
     public var y: Double? = nil
