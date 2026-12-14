@@ -101,20 +101,59 @@ public final class CanvasView: NSView {
         addCursorRect(bounds, cursor: .crosshair)
     }
 
+    /// Whole-screen zoom: the part of the model on screen (top-left origin) and its magnification.
+    /// Marks are drawn magnified and the pointer maps back, so the pen lands under the cursor.
+    public private(set) var zoom: (origin: CGPoint, level: CGFloat)?
+
+    public func setZoom(origin: CGPoint, level: CGFloat) {
+        zoom = level > 1.001 ? (origin, level) : nil
+        let t = zoomLayerTransform()
+        Motion.instant {
+            renderer.root.setAffineTransform(t)
+            gridLayer.setAffineTransform(t)
+        }
+    }
+
+    public func clearZoom() { setZoom(origin: .zero, level: 1) }
+
+    /// Model → screen in top-left points: (p - origin) × level.
+    func zoomed(_ p: CGPoint) -> CGPoint {
+        guard let z = zoom else { return p }
+        return CGPoint(x: (p.x - z.origin.x) * z.level, y: (p.y - z.origin.y) * z.level)
+    }
+
+    func unzoomed(_ p: CGPoint) -> CGPoint {
+        guard let z = zoom else { return p }
+        return CGPoint(x: z.origin.x + p.x / z.level, y: z.origin.y + p.y / z.level)
+    }
+
+    /// Layers transform about their center, so fold that into the scale-and-shift.
+    private func zoomLayerTransform() -> CGAffineTransform {
+        guard let z = zoom else { return .identity }
+        let c = CGPoint(x: bounds.midX, y: bounds.midY)
+        // The view's layer runs y-up, so the vertical shift flips sign.
+        return CGAffineTransform(translationX: z.level * c.x - z.level * z.origin.x - c.x,
+                                 y: -(z.level * c.y - z.level * z.origin.y - c.y))
+            .scaledBy(x: z.level, y: z.level)
+    }
+
     /// Event location in model coordinates (top-left origin).
     func modelPoint(_ event: NSEvent) -> CGPoint {
         let p = convert(event.locationInWindow, from: nil)
-        return CGPoint(x: p.x, y: bounds.height - p.y)
+        return unzoomed(CGPoint(x: p.x, y: bounds.height - p.y))
     }
 
     func modelPoint(screen p: NSPoint) -> CGPoint {
         guard let w = window else { return .zero }
         let local = p.x - w.frame.minX
-        return CGPoint(x: local, y: w.frame.maxY - p.y)
+        return unzoomed(CGPoint(x: local, y: w.frame.maxY - p.y))
     }
 
     /// AppKit view coordinates from a model point.
-    func viewPoint(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x, y: bounds.height - p.y) }
+    func viewPoint(_ p: CGPoint) -> CGPoint {
+        let z = zoomed(p)
+        return CGPoint(x: z.x, y: bounds.height - z.y)
+    }
 
     // MARK: mouse
 

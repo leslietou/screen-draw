@@ -117,7 +117,54 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     func switchMode() {
         store.settings.extras.zoomMode = store.settings.extras.zoomMode == .lens ? .fullScreen : .lens
         AppController.shared.toast(store.settings.extras.zoomMode.title)
-        if !state.zoomOn { toggle() } else { follow(NSEvent.mouseLocation) }
+        if !state.zoomOn { toggle() } else { restartForMode() }
+    }
+
+    /// Whole-screen zoom sits under the drawing layer, so you can draw on the magnified screen.
+    /// The lens stays on top and magnifies your drawings with everything else.
+    private var capturedMode: ZoomMode?
+    private func restartForMode() {
+        let screen = displayID.flatMap { id in NSScreen.screens.first { OverlayManager.displayID($0) == id } }
+        clearCanvasZoom()
+        restart(on: screen ?? OverlayManager.screenUnderPointer() ?? NSScreen.main)
+    }
+
+    // Whole-screen view position. It eases toward the pointer, and holds still while you draw.
+    private var fullOrigin: CGPoint?
+    private var fullTarget: CGPoint = .zero
+    private var easeTimer: Timer?
+
+    private var drawingNow: Bool {
+        state.catchingMouse && (NSEvent.pressedMouseButtons & 1) != 0
+    }
+
+    private func applyFull() {
+        guard let o = fullOrigin else { return }
+        let size = window.frame.size
+        let level = CGFloat(store.settings.extras.zoomLevel)
+        let src = CGRect(origin: o, size: CGSize(width: size.width / level, height: size.height / level))
+        Motion.instant { image.contentsRect = ZoomMath.contentsRect(src, screen: size) }
+        if let id = displayID { AppController.shared.overlay.windows[id]?.canvas.setZoom(origin: o, level: level) }
+    }
+
+    private func easeStep() {
+        guard var o = fullOrigin else { easeTimer?.invalidate(); easeTimer = nil; return }
+        if drawingNow { return }
+        let dx = fullTarget.x - o.x, dy = fullTarget.y - o.y
+        if abs(dx) < 0.5 && abs(dy) < 0.5 {
+            o = fullTarget
+            easeTimer?.invalidate(); easeTimer = nil
+        } else {
+            o.x += dx * 0.35; o.y += dy * 0.35
+        }
+        fullOrigin = o
+        applyFull()
+    }
+
+    private func clearCanvasZoom() {
+        fullOrigin = nil
+        easeTimer?.invalidate(); easeTimer = nil
+        AppController.shared.overlay.windows.values.forEach { $0.canvas.clearZoom() }
     }
 
     func start() {
@@ -133,12 +180,15 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         displayID = nil
         window.orderOut(nil)
         Motion.instant { image.contents = nil }
+        clearCanvasZoom()
+        capturedMode = nil
         AppController.shared.effects.refresh()
     }
 
     /// Settings changed while zooming.
     func apply() {
-        if state.zoomOn { follow(NSEvent.mouseLocation) }
+        guard state.zoomOn else { return }
+        if capturedMode != nil, capturedMode != store.settings.extras.zoomMode { restartForMode() } else { follow(NSEvent.mouseLocation) }
     }
 
     private func restart(on screen: NSScreen?) {
@@ -146,7 +196,11 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         let id = OverlayManager.displayID(screen)
         stream?.stopCapture { _ in }
         stream = nil
+        clearCanvasZoom()
         displayID = id
+        let mode = store.settings.extras.zoomMode
+        capturedMode = mode
+        window.level = mode == .fullScreen ? NSWindow.Level(rawValue: WindowLevels.canvas.rawValue - 1) : WindowLevels.zoom
         window.fit(screen)
         Motion.instant { image.contents = nil }
         window.orderFrontRegardless()
@@ -158,7 +212,9 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         Task { @MainActor in
             defer { self.starting = false }
             do {
-                let (filter, display) = try await ScreenCapturer.filter(for: id, skipping: skip)
+                let (filter, display) = mode == .fullScreen
+                    ? try await ScreenCapturer.filterWithoutApp(for: id)
+                    : try await ScreenCapturer.filter(for: id, skipping: skip)
                 guard self.state.zoomOn, self.displayID == id else { return }
                 let c = SCStreamConfiguration()
                 c.width = Int(CGFloat(display.width) * scale)
@@ -216,9 +272,17 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
                 lens.cornerRadius = 0
                 lens.mask = nil
                 image.frame = lens.bounds
-                image.contentsRect = ZoomMath.contentsRect(src, screen: size)
                 border.path = nil
                 dim.path = nil
+                // Hold the view still mid-stroke so the mark doesn't slide away from the pen.
+                if !drawingNow { fullTarget = src.origin }
+                if fullOrigin == nil { fullOrigin = fullTarget }
+                applyFull()
+                if easeTimer == nil {
+                    easeTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+                        MainActor.assumeIsolated { self?.easeStep() }
+                    }
+                }
                 return
             }
             let v = CGFloat(ex.zoomSize)

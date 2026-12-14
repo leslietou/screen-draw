@@ -20,6 +20,16 @@ enum ScreenCapturer {
         return (SCContentFilter(display: display, excludingWindows: excluded), display)
     }
 
+    /// Everything except Screen Draw's own windows, including ones opened later.
+    static func filterWithoutApp(for displayID: CGDirectDisplayID) async throws -> (SCContentFilter, SCDisplay) {
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        guard let display = content.displays.first(where: { $0.displayID == displayID }) else {
+            throw NSError(domain: "ScreenDraw", code: 1, userInfo: [NSLocalizedDescriptionKey: "Display not found"])
+        }
+        let me = content.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
+        return (SCContentFilter(display: display, excludingApplications: me, exceptingWindows: []), display)
+    }
+
     static func image(displayID: CGDirectDisplayID, scale: CGFloat, skipping skip: Set<CGWindowID>) async throws -> CGImage {
         let (filter, display) = try await filter(for: displayID, skipping: skip)
         let config = SCStreamConfiguration()

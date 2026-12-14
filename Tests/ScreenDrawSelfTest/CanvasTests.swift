@@ -192,4 +192,25 @@ func canvasSuite() {
         check(SettingsStore.shared.settings.drawing.tool == .pen)
         check(h.doc.marks.count == count, "X no longer clears")
     }
+
+    run("whole-screen zoom: the pen lands under the cursor and marks magnify") {
+        h.key(kVK_ANSI_P, "p")
+        h.view.setZoom(origin: CGPoint(x: 100, y: 50), level: 2)
+        let before = h.doc.marks.count
+        h.drag([CGPoint(x: 200, y: 200), CGPoint(x: 300, y: 210), CGPoint(x: 400, y: 220)])
+        check(h.doc.marks.count == before + 1)
+        if let m = h.doc.marks.last, let first = m.points.first {
+            // Screen (200, 200) at 2× from origin (100, 50) is model (200, 150).
+            check(abs(first.x - 200) < 1 && abs(first.y - 150) < 1, "first point \(first.x), \(first.y)")
+        }
+        // The magnified layer puts model (200, 150) back at screen (200, 200).
+        let shown = h.view.renderer.root.convert(CGPoint(x: 200, y: 150), to: h.view.layer)
+        let flippedY = h.view.layer!.isGeometryFlipped ? shown.y : 600 - shown.y
+        check(abs(shown.x - 200) < 1 && abs(flippedY - 200) < 1, "shown at \(shown)")
+        check(h.view.viewPoint(CGPoint(x: 200, y: 150)).x == 200)
+        h.png("/tmp/screendraw-zoomed.png")
+        h.view.clearZoom()
+        let back = h.view.renderer.root.convert(CGPoint(x: 200, y: 150), to: h.view.layer)
+        check(abs(back.x - 200) < 1, "unzoomed x \(back.x)")
+    }
 }
