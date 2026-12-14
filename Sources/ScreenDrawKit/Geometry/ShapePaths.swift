@@ -40,6 +40,37 @@ public enum ShapePaths {
         CGPath(ellipseIn: rect(a, b), transform: nil)
     }
 
+    public static func diamond(_ a: CGPoint, _ b: CGPoint) -> CGPath {
+        let r = rect(a, b)
+        let p = CGMutablePath()
+        p.move(to: CGPoint(x: r.midX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.midY))
+        p.addLine(to: CGPoint(x: r.midX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.midY))
+        p.closeSubpath()
+        return p
+    }
+
+    /// A polyline with an open arrow head on its last segment.
+    public static func arrow(through pts: [CGPoint], width: Double, head: Bool = true) -> CGPath {
+        let p = CGMutablePath()
+        guard pts.count >= 2 else { return p }
+        p.addLines(between: pts)
+        guard head else { return p }
+        let a = pts[pts.count - 2], b = pts[pts.count - 1]
+        let total = zip(pts, pts.dropFirst()).reduce(0.0) { $0 + hypot(Double($1.1.x - $1.0.x), Double($1.1.y - $1.0.y)) }
+        let seg = hypot(Double(b.x - a.x), Double(b.y - a.y))
+        guard seg > 1 else { return p }
+        let size = min(max(14, width * 4), total * 0.6, seg)
+        let angle = atan2(Double(b.y - a.y), Double(b.x - a.x))
+        let l = CGPoint(x: Double(b.x) - size * cos(angle - 0.5), y: Double(b.y) - size * sin(angle - 0.5))
+        let r = CGPoint(x: Double(b.x) - size * cos(angle + 0.5), y: Double(b.y) - size * sin(angle + 0.5))
+        p.move(to: l)
+        p.addLine(to: b)
+        p.addLine(to: r)
+        return p
+    }
+
     /// Shaft plus an open head. Head size grows with the line width.
     public static func arrow(_ a: CGPoint, _ b: CGPoint, width: Double) -> CGPath {
         let p = CGMutablePath()

@@ -65,8 +65,18 @@ public struct Mark: Codable, Equatable, Identifiable {
     /// Size of a text mark, measured by the renderer and stored for hit testing.
     public var textSize: CGSize = .zero
 
+    // Whiteboard flowchart fields. All optional so older saved drawings still load.
+    public var groupID: UUID?
+    /// Text inside a shape, or a label on an arrow.
+    public var label: String = ""
+    public var startBinding: Attachment?
+    public var endBinding: Attachment?
+    public var route: Route = .straight
+    public var fill: FillStyle = .none
+
     enum CodingKeys: String, CodingKey {
         case id, tool, points, text, style, usesPressure, seed, created, fadeAt, pinned, textW, textH
+        case groupID, label, startBinding, endBinding, route, fill
     }
 
     public init(from decoder: Decoder) throws {
@@ -84,6 +94,12 @@ public struct Mark: Codable, Equatable, Identifiable {
         let w = try c.decodeIfPresent(Double.self, forKey: .textW) ?? 0
         let h = try c.decodeIfPresent(Double.self, forKey: .textH) ?? 0
         textSize = CGSize(width: w, height: h)
+        groupID = try c.decodeIfPresent(UUID.self, forKey: .groupID)
+        label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
+        startBinding = try c.decodeIfPresent(Attachment.self, forKey: .startBinding)
+        endBinding = try c.decodeIfPresent(Attachment.self, forKey: .endBinding)
+        route = (try? c.decodeIfPresent(Route.self, forKey: .route)) ?? .straight
+        fill = (try? c.decodeIfPresent(FillStyle.self, forKey: .fill)) ?? .none
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -100,5 +116,11 @@ public struct Mark: Codable, Equatable, Identifiable {
         try c.encode(pinned, forKey: .pinned)
         try c.encode(Double(textSize.width), forKey: .textW)
         try c.encode(Double(textSize.height), forKey: .textH)
+        try c.encodeIfPresent(groupID, forKey: .groupID)
+        if !label.isEmpty { try c.encode(label, forKey: .label) }
+        try c.encodeIfPresent(startBinding, forKey: .startBinding)
+        try c.encodeIfPresent(endBinding, forKey: .endBinding)
+        if route != .straight { try c.encode(route, forKey: .route) }
+        if fill != .none { try c.encode(fill, forKey: .fill) }
     }
 }

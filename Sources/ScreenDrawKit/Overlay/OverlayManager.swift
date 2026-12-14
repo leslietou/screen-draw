@@ -113,7 +113,8 @@ public final class OverlayManager {
             if ow.canvas.document.isEmpty || board { ow.orderOut(nil) }
         }
         activeID = newID
-        w.canvas.setBoard(board ? boardColor : nil)
+        let ex = SettingsStore.shared.settings.extras
+        w.canvas.setBoard(board ? boardColor : nil, sketch: ex.sketch, grid: ex.grid)
         w.orderFrontRegardless()
         // Other displays keep their drawings visible without catching the mouse.
         for (id, other) in windows where id != newID {

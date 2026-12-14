@@ -11,7 +11,7 @@ public enum Action: String, CaseIterable, Codable {
     case toolbar
     case whiteboard, spotlight, zoom
     // Drawing
-    case pen, line, arrow, rectangle, ellipse, text, highlighter, eraser
+    case pen, line, arrow, rectangle, ellipse, diamond, text, highlighter, eraser
     case color1, color2, color3, color4, color5, gradient
     case wider, thinner, width
     case undo, redo, clear, fade
@@ -41,6 +41,7 @@ public enum Action: String, CaseIterable, Codable {
         case .arrow: return "Arrow"
         case .rectangle: return "Rectangle"
         case .ellipse: return "Ellipse"
+        case .diamond: return "Diamond"
         case .text: return "Text"
         case .highlighter: return "Highlighter"
         case .eraser: return "Eraser"
@@ -87,6 +88,7 @@ public enum Action: String, CaseIterable, Codable {
         case .arrow: return .arrow
         case .rectangle: return .rectangle
         case .ellipse: return .ellipse
+        case .diamond: return .diamond
         case .text: return .text
         case .highlighter: return .highlighter
         case .eraser: return .eraser
@@ -129,6 +131,7 @@ public enum Action: String, CaseIterable, Codable {
         case .arrow: code = kVK_ANSI_A
         case .rectangle: code = kVK_ANSI_R
         case .ellipse: code = kVK_ANSI_C
+        case .diamond: code = kVK_ANSI_D
         case .text: code = kVK_ANSI_T
         case .highlighter: code = kVK_ANSI_H
         case .eraser: code = kVK_ANSI_E
@@ -159,7 +162,7 @@ public enum Action: String, CaseIterable, Codable {
     public var isExtra: Bool {
         switch self {
         case .whiteboard, .spotlight, .zoom, .spotlightBigger, .spotlightSmaller, .zoomIn, .zoomOut, .zoomMode,
-             .screenshot, .screenshotCopy:
+             .screenshot, .screenshotCopy, .diamond:
             return true
         default:
             return false

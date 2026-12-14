@@ -61,12 +61,52 @@ public final class Document {
             marks[i] = marks[i].moved(by: d)
             changed.append(marks[i])
         }
+        if !changed.isEmpty {
+            onChange?(.updated(changed))
+            followAttachments(ids)
+        }
+    }
+
+    /// Arrows attached to moved shapes follow them. Arrows that moved themselves are left alone.
+    func followAttachments(_ moved: Set<UUID>) {
+        guard marks.contains(where: { $0.startBinding != nil || $0.endBinding != nil }) else { return }
+        let rerouted = Connector.rerouteAttached(to: moved, in: marks).filter { !moved.contains($0.id) }
+        setMarks(rerouted)
+    }
+
+    /// Folds an in-place change into the last undo step (used to detach an arrow dragged on its own).
+    public func amendLast(_ after: [Mark]) {
+        let ids = Set(after.map(\.id))
+        let before = marks.filter { ids.contains($0.id) }
+        guard !before.isEmpty else { return }
+        setMarks(after)
+        undo.amendLast(with: .update(before: before, after: after))
+    }
+
+    /// Changes marks in place as one undo step.
+    public func replace(_ after: [Mark]) {
+        let ids = Set(after.map(\.id))
+        let before = marks.filter { ids.contains($0.id) }
+        guard !before.isEmpty else { return }
+        setMarks(after)
+        undo.record(.update(before: before, after: after.filter { m in before.contains { $0.id == m.id } }))
+        followAttachments(ids)
+    }
+
+    /// Changes marks in place without an undo step (derived geometry such as re-routed arrows).
+    public func setMarks(_ updated: [Mark]) {
+        var changed: [Mark] = []
+        for m in updated {
+            guard let i = marks.firstIndex(where: { $0.id == m.id }), marks[i] != m else { continue }
+            marks[i] = m
+            changed.append(m)
+        }
         if !changed.isEmpty { onChange?(.updated(changed)) }
     }
 
     /// Records a finished drag. A zero move (a plain click) records nothing.
-    public func commitMove(_ ids: Set<UUID>, total d: CGVector) {
-        undo.record(.move(Array(ids), d))
+    public func commitMove(_ ids: Set<UUID>, total d: CGVector, joinLast: Bool = false) {
+        if joinLast { undo.amendLast(with: .move(Array(ids), d)) } else { undo.record(.move(Array(ids), d)) }
     }
 
     // MARK: selection
@@ -136,6 +176,8 @@ public final class Document {
     private func insert(_ new: [Mark]) {
         marks.append(contentsOf: new)
         onChange?(.added(new))
+        // A shape coming back (undo of a delete) pulls its arrows back to it.
+        followAttachments(Set(new.map(\.id)))
     }
 
     private func remove(_ ids: Set<UUID>) {
@@ -154,6 +196,8 @@ public final class Document {
         case .add(let m): return .remove(m)
         case .remove(let m): return .add(m)
         case .move(let ids, let d): return .move(ids, CGVector(dx: -d.dx, dy: -d.dy))
+        case .update(let b, let a): return .update(before: a, after: b)
+        case .batch(let list): return .batch(list.reversed().map(inverse))
         }
     }
 
@@ -166,6 +210,11 @@ public final class Document {
             remove(Set(m.map(\.id)))
         case .move(let ids, let d):
             translate(Set(ids), by: d)
+        case .update(_, let a):
+            setMarks(a)
+            followAttachments(Set(a.map(\.id)))
+        case .batch(let list):
+            list.forEach(apply)
         }
     }
 }

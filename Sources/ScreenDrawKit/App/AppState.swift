@@ -9,7 +9,9 @@ public final class AppState: ObservableObject {
     @Published public var annotating = false
     /// True when the canvas catches the mouse (draw mode). False in pass-through.
     @Published public var catchingMouse = false
-    @Published public var whiteboardOn = false
+    @Published public var whiteboardOn = false {
+        didSet { HitTest.shapesHitInside = whiteboardOn }
+    }
     @Published public var spotlightOn = false
     @Published public var zoomOn = false
     @Published public var textEditing = false

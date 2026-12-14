@@ -126,6 +126,13 @@ public enum ZoomShape: String, Codable, CaseIterable {
 
 public struct ExtrasSettings: Codable, Equatable {
     public var whiteboardColor = RGBA(hex: 0xFFFFFF)
+    /// Rough hand-drawn lines on the whiteboard. Off draws clean lines.
+    public var sketch = true
+    public var boardFill: FillStyle = .none
+    public var elbowArrows = false
+    public var grid = false
+    /// The Screen Recording explanation has been shown once.
+    public var captureAsked = false
     public var spotlightShape: SpotlightShape = .circle
     public var spotlightSize = 220.0
     public var spotlightDim = 0.6

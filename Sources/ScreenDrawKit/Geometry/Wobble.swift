@@ -6,8 +6,12 @@ import Foundation
 public enum Wobble {
     public static func apply(_ pts: [StrokePoint], seed: UInt64, width: Double,
                              wavelength: Double = 40) -> [StrokePoint] {
+        applyAmplitude(pts, seed: seed, amplitude: 0.9 + 0.1 * width, wavelength: wavelength)
+    }
+
+    public static func applyAmplitude(_ pts: [StrokePoint], seed: UInt64, amplitude: Double,
+                                      wavelength: Double = 40) -> [StrokePoint] {
         guard pts.count > 2 else { return pts }
-        let amplitude = 0.9 + 0.1 * width
         var out = pts
         var dist = 0.0
         for i in pts.indices {

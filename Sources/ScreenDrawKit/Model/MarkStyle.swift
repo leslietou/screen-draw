@@ -2,7 +2,11 @@ import CoreGraphics
 import Foundation
 
 public enum Tool: String, Codable, CaseIterable {
-    case pen, line, arrow, rectangle, ellipse, text, highlighter, eraser
+    case pen, line, arrow, rectangle, ellipse, diamond, text, highlighter, eraser
+
+    /// Closed shapes that can hold a label and take arrow bindings.
+    public var isShape: Bool { self == .rectangle || self == .ellipse || self == .diamond }
+    public var isConnector: Bool { self == .arrow || self == .line }
 
     public var title: String {
         switch self {
@@ -11,6 +15,7 @@ public enum Tool: String, Codable, CaseIterable {
         case .arrow: return "Arrow"
         case .rectangle: return "Rectangle"
         case .ellipse: return "Ellipse"
+        case .diamond: return "Diamond"
         case .text: return "Text"
         case .highlighter: return "Highlighter"
         case .eraser: return "Eraser"
@@ -25,6 +30,7 @@ public enum Tool: String, Codable, CaseIterable {
         case .arrow: return "arrow.up.right"
         case .rectangle: return "rectangle"
         case .ellipse: return "circle"
+        case .diamond: return "diamond"
         case .text: return "textformat"
         case .highlighter: return "highlighter"
         case .eraser: return "eraser"
@@ -60,4 +66,27 @@ public struct MarkStyle: Codable, Equatable {
         self.fontName = fontName
         self.fontSize = fontSize
     }
+}
+
+/// How a closed shape is filled on the whiteboard.
+public enum FillStyle: String, Codable, CaseIterable {
+    case none, hatch, crossHatch, solid
+    public var title: String {
+        switch self {
+        case .none: return "No fill"
+        case .hatch: return "Hatched"
+        case .crossHatch: return "Cross-hatched"
+        case .solid: return "Solid"
+        }
+    }
+}
+
+public enum Route: String, Codable {
+    case straight, elbow
+}
+
+/// An arrow end attached to a shape. The end follows the shape when it moves.
+public struct Attachment: Codable, Equatable, Hashable {
+    public var markID: UUID
+    public init(_ id: UUID) { markID = id }
 }

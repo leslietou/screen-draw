@@ -92,9 +92,11 @@ public final class ToolController {
             m.usesPressure = tablet && tool == .pen
             drag = .stroke(s, m)
             view.renderer.setLive(m)
-        case .line, .arrow, .rectangle, .ellipse:
-            let m = Mark(tool: tool, points: [StrokePoint(p), StrokePoint(p)], style: style(fill: f.contains(.option)))
-            drag = .shape(p, m)
+        case .line, .arrow, .rectangle, .ellipse, .diamond:
+            let start = app.snapPoint(p, in: doc)
+            var m = Mark(tool: tool, points: [StrokePoint(start), StrokePoint(start)], style: style(fill: f.contains(.option)))
+            app.prepareNewMark(&m)
+            drag = .shape(start, m)
         case .text:
             app.pauseFade(false)
             view.textEditor.begin(at: p)
@@ -131,9 +133,13 @@ public final class ToolController {
                     ? ShapePaths.constrainLine(from: start, to: p)
                     : ShapePaths.constrainSquare(from: start, to: p)
             }
-            if m.tool == .arrow || m.tool == .line { end = app.snapArrowEnd(end, in: doc) ?? end }
+            if m.tool.isConnector {
+                end = app.snapArrowEnd(end, in: doc) ?? end
+            } else {
+                end = app.snapPoint(end, in: doc)
+            }
             m.points = [StrokePoint(start), StrokePoint(end)]
-            if m.tool == .rectangle || m.tool == .ellipse {
+            if m.tool.isShape {
                 m.style.fillOpacity = f.contains(.option) ? 0.25 : 0
             }
             drag = .shape(start, m)
@@ -185,15 +191,21 @@ public final class ToolController {
             view.renderer.setHidden(ids, false)
             doc.delete(ids)
         case .move(let ids, _, let total):
-            doc.commitMove(ids, total: total)
+            // Option-drag: the copy and its move undo together.
+            doc.commitMove(ids, total: total, joinLast: movingCopies)
+            movingCopies = false
             app.finishMove(ids, total: total, in: doc)
         case .band:
             break
         }
     }
 
+    private var movingCopies = false
+
     private func beginMove(at p: CGPoint, duplicate: Bool) {
+        movingCopies = false
         if duplicate, !doc.selection.isEmpty {
+            movingCopies = true
             let copies = app.duplicate(doc.selectedMarks, offset: .zero)
             doc.add(copies)
             doc.select(Set(copies.map(\.id)))

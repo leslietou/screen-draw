@@ -60,6 +60,13 @@ public final class ToolbarController {
             p.layoutIfNeeded()
             sizeToFit()
             position()
+            // SwiftUI applies state changes (like the whiteboard row) on the next pass. Fit again then.
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    self?.sizeToFit()
+                    self?.position()
+                }
+            }
             if !p.isVisible {
                 p.alphaValue = 1
                 p.orderFrontRegardless()
@@ -84,7 +91,12 @@ public final class ToolbarController {
         bg.layer?.cornerRadius = 12
         bg.layer?.masksToBounds = true
         bg.appearance = NSAppearance(named: .vibrantDark)
-        for v in [bg, grip, host] as [NSView] {
+        // A dark tint keeps white icons readable over light screens and the white board.
+        let tint = NSView()
+        tint.wantsLayer = true
+        tint.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.5).cgColor
+        tint.layer?.cornerRadius = 12
+        for v in [bg, tint, grip, host] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(v)
         }
@@ -94,6 +106,10 @@ public final class ToolbarController {
             bg.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             bg.topAnchor.constraint(equalTo: container.topAnchor),
             bg.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            tint.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            tint.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            tint.topAnchor.constraint(equalTo: container.topAnchor),
+            tint.bottomAnchor.constraint(equalTo: container.bottomAnchor),
             grip.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 2),
             grip.topAnchor.constraint(equalTo: container.topAnchor),
             grip.bottomAnchor.constraint(equalTo: container.bottomAnchor),

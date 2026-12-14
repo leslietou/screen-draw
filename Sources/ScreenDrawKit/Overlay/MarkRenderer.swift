@@ -14,6 +14,16 @@ public final class MarkRenderer {
     private let selectionLayer = CAShapeLayer()
     private let bandLayer = CAShapeLayer()
     public var scale: CGFloat = 2
+    /// Set on the whiteboard. Changes how shapes, fills and labels draw.
+    public struct BoardLook: Equatable {
+        public var sketch: Bool
+        public var background: RGBA
+    }
+    public var board: BoardLook? {
+        didSet { if board != oldValue { needsFullRedraw = true } }
+    }
+    var needsFullRedraw = false
+    private var lastMarks: [Mark] = []
 
     public init() {
         root.isGeometryFlipped = true
@@ -37,7 +47,14 @@ public final class MarkRenderer {
 
     // MARK: marks
 
+    public func redrawIfNeeded(_ marks: [Mark]) {
+        guard needsFullRedraw else { return }
+        needsFullRedraw = false
+        reset(marks)
+    }
+
     public func reset(_ marks: [Mark]) {
+        needsFullRedraw = false
         Motion.instant {
             layers.values.forEach { $0.removeFromSuperlayer() }
             layers.removeAll()
@@ -117,7 +134,82 @@ public final class MarkRenderer {
 
     func makeLayer(_ m: Mark) -> CALayer {
         if m.tool == .text { return makeText(m) }
-        let path = MarkGeometry.path(for: m)
+        let clean = MarkGeometry.path(for: m)
+        let structured = m.tool.isShape || m.tool.isConnector
+        let rough = board?.sketch == true && structured
+        let needsComposite = (board != nil && structured) || !m.label.isEmpty || m.fill != .none
+        guard needsComposite else { return makeBase(m, path: clean) }
+
+        let container = CALayer()
+        container.frame = root.bounds
+        let color = m.style.paint.primary
+        if m.tool.isShape {
+            switch m.fill {
+            case .none:
+                break
+            case .solid:
+                let f = CAShapeLayer()
+                f.frame = root.bounds
+                f.path = clean
+                f.fillColor = color.withAlpha(0.22).cgColor
+                container.addSublayer(f)
+            case .hatch, .crossHatch:
+                let h = CAShapeLayer()
+                h.frame = root.bounds
+                h.path = SketchStyle.hatch(clean.boundingBoxOfPath, cross: m.fill == .crossHatch)
+                h.strokeColor = color.withAlpha(0.55).cgColor
+                h.lineWidth = max(1.2, CGFloat(m.style.width) * 0.4)
+                h.fillColor = nil
+                let mask = CAShapeLayer()
+                mask.frame = root.bounds
+                mask.path = clean
+                mask.fillColor = NSColor.black.cgColor
+                h.mask = mask
+                container.addSublayer(h)
+            }
+        }
+        var outlineMark = m
+        if rough { outlineMark.style.fillOpacity = m.style.fillOpacity }
+        let outlinePath = rough ? SketchStyle.rough(clean, seed: m.seed, width: m.style.width) : clean
+        let outline = makeBase(outlineMark, path: outlinePath, fillPath: rough ? clean : nil)
+        container.addSublayer(outline)
+        if !m.label.isEmpty { container.addSublayer(makeLabel(m)) }
+        return container
+    }
+
+    /// Text inside a shape (centered, wrapping) or on an arrow (on a small patch so it stays readable).
+    private func makeLabel(_ m: Mark) -> CALayer {
+        let font = ShapeText.font(m, size: ShapeText.fittedFontSize(m))
+        let para = NSMutableParagraphStyle()
+        para.alignment = .center
+        para.lineBreakMode = .byWordWrapping
+        let attr = NSAttributedString(string: m.label, attributes: [
+            .font: font, .foregroundColor: NSColor(cgColor: m.style.paint.primary.cgColor) ?? .white, .paragraphStyle: para,
+        ])
+        let t = CATextLayer()
+        t.contentsScale = scale
+        t.string = attr
+        t.isWrapped = true
+        t.alignmentMode = .center
+        if m.tool.isShape {
+            let inner = ShapeText.innerRect(m)
+            let h = ceil(attr.boundingRect(with: CGSize(width: inner.width, height: 10_000), options: [.usesLineFragmentOrigin]).height)
+            t.frame = CGRect(x: inner.minX, y: inner.midY - h / 2, width: inner.width, height: h + 2)
+            return t
+        }
+        let p = Connector.labelPoint(m)
+        let sz = attr.boundingRect(with: CGSize(width: 240, height: 10_000), options: [.usesLineFragmentOrigin]).size
+        let w = ceil(sz.width) + 2, h = ceil(sz.height)
+        let patch = CALayer()
+        patch.frame = CGRect(x: p.x - w / 2 - 6, y: p.y - h / 2 - 3, width: w + 12, height: h + 6)
+        patch.cornerRadius = 6
+        patch.backgroundColor = (board?.background ?? RGBA(0.08, 0.08, 0.08, 0.8)).cgColor
+        t.frame = CGRect(x: 6, y: 3, width: w, height: h)
+        patch.addSublayer(t)
+        return patch
+    }
+
+    private func makeBase(_ m: Mark, path: CGPath, fillPath: CGPath? = nil) -> CALayer {
         let shape = CAShapeLayer()
         shape.contentsScale = scale
         shape.lineCap = .round
@@ -134,7 +226,7 @@ public final class MarkRenderer {
         default:
             shape.lineWidth = CGFloat(MarkGeometry.strokeWidth(of: m))
             shape.strokeColor = (isGradient ? RGBA(0, 0, 0) : color).withAlpha(alpha).cgColor
-            if m.style.fillOpacity > 0 {
+            if m.style.fillOpacity > 0, fillPath == nil {
                 shape.fillColor = (isGradient ? RGBA(0, 0, 0) : color).withAlpha(m.style.fillOpacity).cgColor
             } else {
                 shape.fillColor = nil
@@ -144,6 +236,18 @@ public final class MarkRenderer {
         guard case .gradient(let a, let b) = m.style.paint else {
             shape.frame = root.bounds
             shape.path = path
+            if let fillPath, m.style.fillOpacity > 0 {
+                // A rough outline is not one closed loop, so the Option fill uses the clean shape.
+                let c = CALayer()
+                c.frame = root.bounds
+                let f = CAShapeLayer()
+                f.frame = root.bounds
+                f.path = fillPath
+                f.fillColor = color.withAlpha(m.style.fillOpacity).cgColor
+                c.addSublayer(f)
+                c.addSublayer(shape)
+                return c
+            }
             return shape
         }
         // Gradient: a gradient layer sized to the mark, masked by the shape.

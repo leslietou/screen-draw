@@ -4,6 +4,8 @@ import Foundation
 public enum HitTest {
     /// Extra reach around thin strokes so they are easy to grab.
     public static let tolerance: Double = 6
+    /// On the whiteboard, shapes are grabbed anywhere inside, like sticky notes.
+    nonisolated(unsafe) public static var shapesHitInside = false
 
     public static func hits(_ mark: Mark, point p: CGPoint, tolerance tol: Double = tolerance) -> Bool {
         if mark.tool == .text {
@@ -11,6 +13,7 @@ public enum HitTest {
         }
         let path = MarkGeometry.path(for: mark)
         if mark.style.fillOpacity > 0, path.contains(p) { return true }
+        if mark.tool.isShape, shapesHitInside || mark.fill != .none || !mark.label.isEmpty, path.contains(p) { return true }
         if MarkGeometry.kind(of: mark) == .filledOutline, path.contains(p) { return true }
         let w = CGFloat(MarkGeometry.strokeWidth(of: mark) + tol * 2)
         let fat = path.copy(strokingWithWidth: w, lineCap: .round, lineJoin: .round, miterLimit: 10)

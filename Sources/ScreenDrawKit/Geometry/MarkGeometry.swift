@@ -27,14 +27,15 @@ public enum MarkGeometry {
             return mark.usesPressure ? StrokeOutline.path(dense, width: mark.style.width) : StrokeSmoother.polyline(dense)
         case .highlighter:
             return StrokeSmoother.polyline(StrokeSmoother.densify(pts))
-        case .line:
-            return ShapePaths.line(start(pts), end(pts))
-        case .arrow:
-            return ShapePaths.arrow(start(pts), end(pts), width: mark.style.width)
+        case .line, .arrow:
+            let route = mark.route == .elbow ? Connector.elbowPoints(start(pts), end(pts)) : [start(pts), end(pts)]
+            return ShapePaths.arrow(through: route, width: mark.style.width, head: mark.tool == .arrow)
         case .rectangle:
             return ShapePaths.rectangle(start(pts), end(pts), width: mark.style.width)
         case .ellipse:
             return ShapePaths.ellipse(start(pts), end(pts))
+        case .diamond:
+            return ShapePaths.diamond(start(pts), end(pts))
         case .text:
             return CGPath(rect: textRect(mark), transform: nil)
         case .eraser:

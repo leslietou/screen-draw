@@ -9,6 +9,7 @@ public final class CanvasView: NSView {
     public lazy var textEditor = TextEditorController(view: self)
     /// Opaque background for the whiteboard.
     let boardLayer = CALayer()
+    private let gridLayer = CAShapeLayer()
 
     public init(frame: CGRect, document: Document) {
         self.document = document
@@ -16,6 +17,9 @@ public final class CanvasView: NSView {
         wantsLayer = true
         layer?.backgroundColor = .clear
         boardLayer.isHidden = true
+        gridLayer.fillColor = nil
+        gridLayer.lineWidth = 1
+        boardLayer.addSublayer(gridLayer)
         layer?.addSublayer(boardLayer)
         layer?.addSublayer(renderer.root)
         bind()
@@ -51,16 +55,41 @@ public final class CanvasView: NSView {
         AppController.shared.documentChanged()
     }
 
-    public func setBoard(_ color: RGBA?) {
+    public func setBoard(_ color: RGBA?, sketch: Bool = true, grid: Bool = false) {
         Motion.instant {
             boardLayer.isHidden = color == nil
-            if let color { boardLayer.backgroundColor = color.cgColor }
+            if let color {
+                boardLayer.backgroundColor = color.cgColor
+                let lum = 0.299 * color.r + 0.587 * color.g + 0.114 * color.b
+                gridLayer.strokeColor = (lum > 0.5 ? RGBA(0, 0, 0, 0.07) : RGBA(1, 1, 1, 0.08)).cgColor
+            }
+            gridLayer.isHidden = !grid
+            if grid { gridLayer.path = gridPath() }
         }
+        renderer.board = color.map { MarkRenderer.BoardLook(sketch: sketch, background: $0) }
+        renderer.redrawIfNeeded(document.marks)
+    }
+
+    private func gridPath() -> CGPath {
+        let p = CGMutablePath()
+        let g = Arrange.grid
+        var x: CGFloat = 0
+        while x <= bounds.width { p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: bounds.height)); x += g }
+        // Rows from the top, so the grid lines up with snapped marks (top-left model origin).
+        var y: CGFloat = 0
+        while y <= bounds.height {
+            p.move(to: CGPoint(x: 0, y: bounds.height - y)); p.addLine(to: CGPoint(x: bounds.width, y: bounds.height - y)); y += g
+        }
+        return p
     }
 
     public override func layout() {
         super.layout()
-        Motion.instant { boardLayer.frame = bounds }
+        Motion.instant {
+            boardLayer.frame = bounds
+            gridLayer.frame = bounds
+            if !gridLayer.isHidden { gridLayer.path = gridPath() }
+        }
         renderer.layout(bounds)
     }
 

@@ -32,6 +32,18 @@ struct ToolbarView: View {
     ]
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            mainRow
+            if state.whiteboardOn {
+                WhiteboardBarView(store: store)
+            }
+        }
+        .padding(.vertical, 6)
+        .padding(.leading, 2)
+        .fixedSize()
+    }
+
+    private var mainRow: some View {
         HStack(spacing: 2) {
             ForEach(tools, id: \.0) { tool, action in
                 ToolButton(symbol: tool.symbol, label: tool.title + key(action), selected: d.tool == tool) { perform(action) }
@@ -83,9 +95,6 @@ struct ToolbarView: View {
             Spacer().frame(width: 14)
             ToolButton(symbol: "xmark", label: "Stop annotating (Esc)", selected: false) { perform(.stop) }
         }
-        .padding(.vertical, 6)
-        .padding(.leading, 2)
-        .fixedSize()
     }
 
     private var gradientColors: [Color] {

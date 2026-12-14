@@ -6,11 +6,17 @@ public enum Edit: Equatable {
     case add([Mark])
     case remove([Mark])
     case move([UUID], CGVector)
+    /// Marks changed in place (labels, groups, align, bindings).
+    case update(before: [Mark], after: [Mark])
+    /// Several changes that undo as one step.
+    indirect case batch([Edit])
 
     var markIDs: [UUID] {
         switch self {
         case .add(let m), .remove(let m): return m.map(\.id)
         case .move(let ids, _): return ids
+        case .update(let b, _): return b.map(\.id)
+        case .batch(let list): return list.flatMap(\.markIDs)
         }
     }
 
@@ -18,6 +24,8 @@ public enum Edit: Equatable {
         switch self {
         case .add(let m), .remove(let m): return m.isEmpty
         case .move(let ids, let d): return ids.isEmpty || (d.dx == 0 && d.dy == 0)
+        case .update(let b, let a): return b.isEmpty || b == a
+        case .batch(let list): return list.allSatisfy(\.isEmpty)
         }
     }
 
@@ -26,6 +34,8 @@ public enum Edit: Equatable {
         case .add(let m): return .add(m.filter { !ids.contains($0.id) })
         case .remove(let m): return .remove(m.filter { !ids.contains($0.id) })
         case .move(let list, let d): return .move(list.filter { !ids.contains($0) }, d)
+        case .update(let b, let a): return .update(before: b.filter { !ids.contains($0.id) }, after: a.filter { !ids.contains($0.id) })
+        case .batch(let list): return .batch(list.map { $0.without(ids) }.filter { !$0.isEmpty })
         }
     }
 }
@@ -45,6 +55,14 @@ public struct UndoStack {
         guard !edit.isEmpty else { return }
         undoItems.append(edit)
         if undoItems.count > limit { undoItems.removeFirst(undoItems.count - limit) }
+        redoItems.removeAll()
+    }
+
+    /// Folds a follow-up change into the last step, so one undo reverts both.
+    public mutating func amendLast(with edit: Edit) {
+        guard !edit.isEmpty else { return }
+        guard let last = undoItems.popLast() else { record(edit); return }
+        undoItems.append(.batch([last, edit]))
         redoItems.removeAll()
     }
 

@@ -4,4 +4,7 @@ func runExtraSuites() {
     canvasSuite()
     snapshotSuite()
     fadeSuite()
+    flowchartSuite()
+    zoomSpotlightSuite()
+    captureSuite()
 }

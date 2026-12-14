@@ -63,7 +63,8 @@ Pressing ⌥⇧D with the pointer on another display moves drawing to that displ
 | F | Fade on or off |
 | X | Clear all |
 | I | Interactive mode on or off |
-| S | Save a screenshot (Part 2) |
+| D | Diamond |
+| S | Save a screenshot to your chosen folder |
 | Esc | Stop drawing (commits text first) |
 | ⌘Z, ⇧⌘Z | Undo, redo |
 | ⌘C, ⌘V, ⌘X, ⌘A | Copy, paste, cut, select all marks |
@@ -81,6 +82,29 @@ Modifiers while drawing:
 - **Scroll while typing**: resize the text.
 
 Tablet pressure works with Wacom, XP-Pen and Apple Pencil over Sidecar.
+
+## Whiteboard
+
+⌥⇧W covers the display under the pointer with a plain board. A second toolbar row holds the flowchart tools. Press ⌥⇧W again to go back to your screen. The board stays for the session, and across launches when "Keep drawings" is on.
+
+- **Arrows stick to shapes.** Start or end an arrow near a rectangle, ellipse or diamond and it snaps to the edge. Move the shape and the arrow follows. Drag an arrow on its own to detach it.
+- **Text in shapes.** Double-click a shape and type. Text centers and wraps, and shrinks to fit. Double-click an arrow to label it.
+- **⌘ arrow key** with one shape selected adds a linked copy of the shape in that direction and starts its label.
+- **Elbow arrows**: switch in the board toolbar or Settings. Selected arrows switch too.
+- **⌥ drag** a selection to duplicate it.
+- **⌘G** groups, **⇧⌘G** ungroups. Clicking one grouped mark selects the group.
+- **Align and distribute** from the board toolbar.
+- **⌘'** turns snap to grid on or off.
+- **Hand-drawn or clean look**, and shape fill: none, hatch, cross-hatch or solid.
+- **Export** the board as PNG or SVG from the board toolbar. Export draws from your shapes, so it needs no permission.
+
+On the board, Esc first clears the selection. Press it again to leave.
+
+## Spotlight, zoom and screenshots
+
+- **Spotlight (⌥⇧S)** dims everything except a circle, rounded rectangle or squircle around the pointer. Set the size and dim in Settings > More tools.
+- **Zoom (⌥⇧Z)** shows a magnifier that follows the pointer, or zooms the whole screen. Set the level, view size, shape, border and dim in Settings > More tools.
+- **Screenshots**: S while drawing saves the display, drawings included, to a folder you pick once. The copy shortcut puts it on the clipboard instead. The toolbar and cursor highlight are left out.
 
 ## Modes
 
@@ -158,6 +182,12 @@ Use `open -g` so the link does not bring Screen Draw to the front.
 - Shape: circle, squircle, rhombus. Color, size, ring thickness, opacity (default 75%).
 - Dashed ring, glow, gentle pulse.
 - Click animations: left and right click each on or off, each with its own color. Right clicks show a dashed double ring.
+
+**More tools**
+- Whiteboard: board color, hand-drawn look (default on), fill for new shapes, elbow arrows, snap to grid.
+- Spotlight: shape, size, dim.
+- Zoom: magnifier or whole screen, level, magnifier size and shape, border, dim outside.
+- Screenshot folder.
 
 **Shortcuts**
 - Global shortcuts and drawing keys, each with "Restore defaults" and "Clear all".

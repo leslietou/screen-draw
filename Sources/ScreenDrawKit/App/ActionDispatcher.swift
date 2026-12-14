@@ -356,6 +356,8 @@ public final class AppController {
         extras?.snapMove(d, total: total, ids: ids, in: doc) ?? d
     }
     func bindArrow(_ m: inout Mark, in doc: Document) { extras?.bindArrow(&m, in: doc) }
+    func snapPoint(_ p: CGPoint, in doc: Document) -> CGPoint { extras?.snapPoint(p, in: doc) ?? p }
+    func prepareNewMark(_ m: inout Mark) { extras?.prepareNewMark(&m) }
     func finishMove(_ ids: Set<UUID>, total: CGVector, in doc: Document) { extras?.finishMove(ids, total: total, in: doc) }
 
     func duplicate(_ marks: [Mark], offset: CGVector) -> [Mark] {
@@ -382,4 +384,6 @@ public protocol ExtrasHooks: AnyObject {
     func bindArrow(_ m: inout Mark, in doc: Document)
     func finishMove(_ ids: Set<UUID>, total: CGVector, in doc: Document)
     func duplicate(_ marks: [Mark], offset: CGVector) -> [Mark]
+    func snapPoint(_ p: CGPoint, in doc: Document) -> CGPoint
+    func prepareNewMark(_ m: inout Mark)
 }
