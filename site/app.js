@@ -939,6 +939,7 @@
     cancelAnimationFrame(raf);
     steps.forEach((s, i) => s.node.classList.toggle("active", i === idx));
     railBtns.forEach((b) => (b.chIdx === chapterOf(idx) ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+    updateChapterBar(idx);
     if (idx < 0) { render(0, 0); return; }
     playStart = performance.now();
     raf = requestAnimationFrame(play);
@@ -968,6 +969,33 @@
     railEl.appendChild(b);
     railBtns.push(b);
   });
+  // Phone chapter bar: name, "3 of 9", progress line, and a native picker to jump.
+  const chName = document.getElementById("chname");
+  const chCount = document.getElementById("chcount");
+  const chPick = document.getElementById("chpick");
+  const chBar = document.querySelector(".chbar");
+  chapters.forEach((ci, n) => {
+    const o = document.createElement("option");
+    o.value = ci; o.textContent = `${n + 1}. ${steps[ci].ch[1].replace(/<[^>]+>/g, "")}`;
+    chPick.appendChild(o);
+  });
+  const pgOpt = document.createElement("option");
+  pgOpt.value = "playground"; pgOpt.textContent = "Try it yourself";
+  chPick.appendChild(pgOpt);
+  chPick.addEventListener("change", () => {
+    const v = chPick.value;
+    const target = v === "playground" ? document.getElementById("playground") : steps[+v].node;
+    target.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "start" });
+  });
+  function updateChapterBar(idx) {
+    const ci = Math.max(0, chapterOf(Math.max(0, idx)));
+    const n = chapters.indexOf(ci);
+    chName.innerHTML = steps[ci].ch[1];
+    chCount.textContent = `${n + 1} of ${chapters.length}`;
+    chPick.value = ci;
+    chBar.style.setProperty("--prog", idx < 0 ? 0 : ((idx + 1) / steps.length).toFixed(4));
+  }
+  updateChapterBar(-1);
   const tryBtn = document.createElement("button");
   tryBtn.type = "button"; tryBtn.setAttribute("aria-label", "Try it yourself");
   tryBtn.innerHTML = `<span>Try it</span><i></i>`;
