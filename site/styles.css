@@ -493,7 +493,7 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
     scroll-margin-top: var(--stageh, 36svh);
     justify-content: center; padding: 16px 0 24px; max-width: 34rem;
   }
-  .rail { right: 6px; }
+  .rail { right: 6px; top: calc(var(--stageh, 36svh) + (100svh - var(--stageh, 36svh)) / 2); }
   .chapter { margin-bottom: 16px; }
   .say { font-size: 22px; }
   .aside { font-size: 17px; }
@@ -540,3 +540,4 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
 @media (hover: hover) {
   .rail button:hover span, .rail button:focus-visible span { opacity: 1; transform: none; }
 }
+@media (max-width: 999px) { .rail button { height: 44px; } }
