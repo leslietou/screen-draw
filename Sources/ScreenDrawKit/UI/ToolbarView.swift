@@ -1,0 +1,121 @@
+import SwiftUI
+
+/// Mirrors undo availability so the toolbar can dim the buttons.
+@MainActor
+final class ToolbarModel: ObservableObject {
+    @Published var canUndo = false
+    @Published var canRedo = false
+    @Published var hasMarks = false
+
+    func refresh() {
+        let doc = AppController.shared.overlay.activeDocument
+        canUndo = doc?.undo.canUndo ?? false
+        canRedo = doc?.undo.canRedo ?? false
+        hasMarks = !(doc?.isEmpty ?? true)
+    }
+}
+
+struct ToolbarView: View {
+    @ObservedObject var model: ToolbarModel
+    @ObservedObject var store: SettingsStore
+    @ObservedObject var state: AppState
+
+    private var d: DrawingSettings { store.settings.drawing }
+    private func perform(_ a: Action) { AppController.shared.perform(a) }
+    private func key(_ a: Action) -> String {
+        store.settings.shortcuts.drawCombo(a).map { " (\($0.display))" } ?? ""
+    }
+
+    private let tools: [(Tool, Action)] = [
+        (.pen, .pen), (.highlighter, .highlighter), (.line, .line), (.arrow, .arrow),
+        (.rectangle, .rectangle), (.ellipse, .ellipse), (.text, .text), (.eraser, .eraser),
+    ]
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(tools, id: \.0) { tool, action in
+                ToolButton(symbol: tool.symbol, label: tool.title + key(action), selected: d.tool == tool) { perform(action) }
+            }
+            Spacer().frame(width: 14)
+            ForEach(0..<5, id: \.self) { i in
+                let selected = d.gradient == nil && d.colorIndex == i
+                Button { perform([Action.color1, .color2, .color3, .color4, .color5][i]) } label: {
+                    Circle()
+                        .fill(Color(cgColor: d.colors[i].cgColor))
+                        .frame(width: 16, height: 16)
+                        .overlay(Circle().strokeBorder(Color.white.opacity(selected ? 1 : 0.25), lineWidth: selected ? 2 : 1))
+                        .frame(width: 26, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Color \(i + 1)\(key([Action.color1, .color2, .color3, .color4, .color5][i]))")
+                .accessibilityLabel("Color \(i + 1)")
+            }
+            Button { perform(.gradient) } label: {
+                Circle()
+                    .fill(LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 16, height: 16)
+                    .overlay(Circle().strokeBorder(Color.white.opacity(d.gradient != nil ? 1 : 0.25), lineWidth: d.gradient != nil ? 2 : 1))
+                    .frame(width: 26, height: 30)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Random gradient" + key(.gradient))
+            .accessibilityLabel("Random gradient")
+            Spacer().frame(width: 14)
+            ToolButton(symbol: "minus", label: "Thinner" + key(.thinner), selected: false) { perform(.thinner) }
+            Text("\(Int(d.width))")
+                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 22)
+                .accessibilityLabel("Width \(Int(d.width))")
+            ToolButton(symbol: "plus", label: "Wider" + key(.wider), selected: false) { perform(.wider) }
+            Spacer().frame(width: 14)
+            ToolButton(symbol: d.fadeEnabled ? "timer" : "infinity",
+                       label: (d.fadeEnabled ? "Fade on. Turn off" : "Fade off. Turn on") + key(.fade),
+                       selected: false) { perform(.fade) }
+            ToolButton(symbol: "arrow.uturn.backward", label: "Undo (⌘Z)", selected: false) { perform(.undo) }
+                .disabled(!model.canUndo).opacity(model.canUndo ? 1 : 0.4)
+            ToolButton(symbol: "arrow.uturn.forward", label: "Redo (⇧⌘Z)", selected: false) { perform(.redo) }
+                .disabled(!model.canRedo).opacity(model.canRedo ? 1 : 0.4)
+            ToolButton(symbol: "trash", label: "Clear" + key(.clear), selected: false) { perform(.clear) }
+                .disabled(!model.hasMarks).opacity(model.hasMarks ? 1 : 0.4)
+            Spacer().frame(width: 14)
+            ToolButton(symbol: "xmark", label: "Stop annotating (Esc)", selected: false) { perform(.stop) }
+        }
+        .padding(.vertical, 6)
+        .padding(.leading, 2)
+        .fixedSize()
+    }
+
+    private var gradientColors: [Color] {
+        let g = d.gradient ?? [RGBA(hex: 0xFF2D55), RGBA(hex: 0x5E5CE6)]
+        return g.map { Color(cgColor: $0.cgColor) }
+    }
+}
+
+struct ToolButton: View {
+    let symbol: String
+    let label: String
+    let selected: Bool
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: 30, height: 30)
+                .foregroundStyle(selected ? Color.black : Color.white.opacity(0.9))
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(selected ? Color.white : Color.white.opacity(hover ? 0.12 : 0))
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(label)
+        .accessibilityLabel(label)
+    }
+}

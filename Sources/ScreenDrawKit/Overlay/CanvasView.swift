@@ -1,0 +1,156 @@
+import AppKit
+import Carbon.HIToolbox
+
+/// Receives mouse, tablet, scroll and key events for one display. Hosts the mark layers.
+public final class CanvasView: NSView {
+    public let renderer = MarkRenderer()
+    public private(set) var document: Document
+    public lazy var tools = ToolController(view: self)
+    public lazy var textEditor = TextEditorController(view: self)
+    /// Opaque background for the whiteboard.
+    let boardLayer = CALayer()
+
+    public init(frame: CGRect, document: Document) {
+        self.document = document
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.backgroundColor = .clear
+        boardLayer.isHidden = true
+        layer?.addSublayer(boardLayer)
+        layer?.addSublayer(renderer.root)
+        bind()
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    public func setDocument(_ doc: Document) {
+        document.onChange = nil
+        document = doc
+        bind()
+    }
+
+    private func bind() {
+        renderer.reset(document.marks)
+        renderer.showSelection([])
+        document.onChange = { [weak self] change in
+            MainActor.assumeIsolated { self?.apply(change) }
+        }
+    }
+
+    private func apply(_ change: DocumentChange) {
+        switch change {
+        case .added(let m):
+            renderer.add(m)
+            AppController.shared.marksAdded(m, in: document)
+        case .removed(let ids): renderer.remove(ids)
+        case .updated(let m): renderer.update(m)
+        case .reset: renderer.reset(document.marks)
+        case .selection: break
+        }
+        renderer.showSelection(document.selectedMarks)
+        AppController.shared.documentChanged()
+    }
+
+    public func setBoard(_ color: RGBA?) {
+        Motion.instant {
+            boardLayer.isHidden = color == nil
+            if let color { boardLayer.backgroundColor = color.cgColor }
+        }
+    }
+
+    public override func layout() {
+        super.layout()
+        Motion.instant { boardLayer.frame = bounds }
+        renderer.layout(bounds)
+    }
+
+    public override var acceptsFirstResponder: Bool { true }
+    public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    public override var isOpaque: Bool { false }
+
+    public override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .crosshair)
+    }
+
+    /// Event location in model coordinates (top-left origin).
+    func modelPoint(_ event: NSEvent) -> CGPoint {
+        let p = convert(event.locationInWindow, from: nil)
+        return CGPoint(x: p.x, y: bounds.height - p.y)
+    }
+
+    func modelPoint(screen p: NSPoint) -> CGPoint {
+        guard let w = window else { return .zero }
+        let local = p.x - w.frame.minX
+        return CGPoint(x: local, y: w.frame.maxY - p.y)
+    }
+
+    /// AppKit view coordinates from a model point.
+    func viewPoint(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x, y: bounds.height - p.y) }
+
+    // MARK: mouse
+
+    public override func mouseDown(with event: NSEvent) { tools.mouseDown(event) }
+    public override func mouseDragged(with event: NSEvent) { tools.mouseDragged(event) }
+    public override func mouseUp(with event: NSEvent) { tools.mouseUp(event) }
+    public override func rightMouseDown(with event: NSEvent) {}
+
+    public override func tabletPoint(with event: NSEvent) { tools.mouseDragged(event) }
+
+    public override func scrollWheel(with event: NSEvent) {
+        if textEditor.isEditing { textEditor.scroll(event) }
+    }
+
+    public override func flagsChanged(with event: NSEvent) {
+        AppController.shared.modifiers.update(event.modifierFlags)
+    }
+
+    // MARK: keys
+
+    public override func keyDown(with event: NSEvent) {
+        if !handleKey(event) { super.keyDown(with: event) }
+    }
+
+    public override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if window?.isKeyWindow == true, !textEditor.isEditing, handleKey(event) { return true }
+        return super.performKeyEquivalent(with: event)
+    }
+
+    @discardableResult
+    func handleKey(_ event: NSEvent) -> Bool {
+        let code = Int(event.keyCode)
+        let f = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let cmd = f.contains(.command), shift = f.contains(.shift)
+        let app = AppController.shared
+        if code == kVK_Escape {
+            if !document.selection.isEmpty && app.state.whiteboardOn {
+                document.select([])
+            } else {
+                app.perform(.stop)
+            }
+            return true
+        }
+        if cmd {
+            switch code {
+            case kVK_ANSI_Z: app.perform(shift ? .redo : .undo); return true
+            case kVK_ANSI_C: tools.copySelection(); return true
+            case kVK_ANSI_V: tools.paste(); return true
+            case kVK_ANSI_X: tools.copySelection(); document.deleteSelection(); return true
+            case kVK_ANSI_A: document.select(Set(document.marks.map(\.id))); return true
+            default:
+                return app.whiteboardKey(event)
+            }
+        }
+        if code == kVK_Delete || code == kVK_ForwardDelete {
+            document.deleteSelection()
+            return true
+        }
+        if f.subtracting([.shift, .capsLock, .function, .numericPad]).isEmpty, event.type == .keyDown {
+            if app.whiteboardKey(event) { return true }
+            if let action = app.drawKeyAction(code) {
+                app.perform(action)
+                return true
+            }
+        }
+        return false
+    }
+}

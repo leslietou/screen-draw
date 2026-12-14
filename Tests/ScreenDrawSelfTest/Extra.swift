@@ -1,0 +1,7 @@
+/// Suites added later register here.
+@MainActor
+func runExtraSuites() {
+    canvasSuite()
+    snapshotSuite()
+    fadeSuite()
+}

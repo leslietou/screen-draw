@@ -1,0 +1,31 @@
+import AppKit
+import SwiftUI
+@testable import ScreenDrawKit
+
+/// Renders SwiftUI screens to PNG files for a visual check, without showing a window.
+@MainActor
+func snapshot<V: View>(_ view: V, size: CGSize, dark: Bool = false, to path: String) {
+    let host = NSHostingView(rootView: view)
+    host.frame = CGRect(origin: .zero, size: size)
+    host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+    let win = NSWindow(contentRect: CGRect(x: -5000, y: -5000, width: size.width, height: size.height),
+                       styleMask: [.borderless], backing: .buffered, defer: false)
+    win.contentView = host
+    host.layoutSubtreeIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+    guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+    host.cacheDisplay(in: host.bounds, to: rep)
+    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+}
+
+@MainActor
+func snapshotSuite() {
+    let store = SettingsStore.shared
+    run("snapshots") {
+        snapshot(GeneralSettingsView(store: store), size: CGSize(width: 620, height: 520), to: "/tmp/sd-general.png")
+        snapshot(DrawingSettingsView(store: store), size: CGSize(width: 620, height: 700), to: "/tmp/sd-drawing.png")
+        snapshot(HaloSettingsView(store: store), size: CGSize(width: 620, height: 760), to: "/tmp/sd-halo.png")
+        snapshot(ShortcutsSettingsView(store: store), size: CGSize(width: 620, height: 900), to: "/tmp/sd-shortcuts.png")
+        check(FileManager.default.fileExists(atPath: "/tmp/sd-general.png"))
+    }
+}

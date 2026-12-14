@@ -1,0 +1,74 @@
+import CoreGraphics
+import Foundation
+
+/// One user change that can be undone.
+public enum Edit: Equatable {
+    case add([Mark])
+    case remove([Mark])
+    case move([UUID], CGVector)
+
+    var markIDs: [UUID] {
+        switch self {
+        case .add(let m), .remove(let m): return m.map(\.id)
+        case .move(let ids, _): return ids
+        }
+    }
+
+    var isEmpty: Bool {
+        switch self {
+        case .add(let m), .remove(let m): return m.isEmpty
+        case .move(let ids, let d): return ids.isEmpty || (d.dx == 0 && d.dy == 0)
+        }
+    }
+
+    func without(_ ids: Set<UUID>) -> Edit {
+        switch self {
+        case .add(let m): return .add(m.filter { !ids.contains($0.id) })
+        case .remove(let m): return .remove(m.filter { !ids.contains($0.id) })
+        case .move(let list, let d): return .move(list.filter { !ids.contains($0) }, d)
+        }
+    }
+}
+
+public struct UndoStack {
+    public private(set) var undoItems: [Edit] = []
+    public private(set) var redoItems: [Edit] = []
+    public var limit = 200
+
+    public init() {}
+
+    public var canUndo: Bool { !undoItems.isEmpty }
+    public var canRedo: Bool { !redoItems.isEmpty }
+
+    /// Records a change. Empty changes (a click that moved nothing) are ignored.
+    public mutating func record(_ edit: Edit) {
+        guard !edit.isEmpty else { return }
+        undoItems.append(edit)
+        if undoItems.count > limit { undoItems.removeFirst(undoItems.count - limit) }
+        redoItems.removeAll()
+    }
+
+    public mutating func popUndo() -> Edit? {
+        guard let e = undoItems.popLast() else { return nil }
+        redoItems.append(e)
+        return e
+    }
+
+    public mutating func popRedo() -> Edit? {
+        guard let e = redoItems.popLast() else { return nil }
+        undoItems.append(e)
+        return e
+    }
+
+    /// Faded marks are gone for good, so every step that mentions them forgets them.
+    public mutating func forget(_ ids: Set<UUID>) {
+        guard !ids.isEmpty else { return }
+        undoItems = undoItems.map { $0.without(ids) }.filter { !$0.isEmpty }
+        redoItems = redoItems.map { $0.without(ids) }.filter { !$0.isEmpty }
+    }
+
+    public mutating func reset() {
+        undoItems.removeAll()
+        redoItems.removeAll()
+    }
+}

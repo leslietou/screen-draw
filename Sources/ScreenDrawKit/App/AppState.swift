@@ -1,0 +1,23 @@
+import AppKit
+import Combine
+
+/// What is on right now. The single source of truth for windows and menus.
+@MainActor
+public final class AppState: ObservableObject {
+    public static let shared = AppState()
+
+    @Published public var annotating = false
+    /// True when the canvas catches the mouse (draw mode). False in pass-through.
+    @Published public var catchingMouse = false
+    @Published public var whiteboardOn = false
+    @Published public var spotlightOn = false
+    @Published public var zoomOn = false
+    @Published public var textEditing = false
+    /// The display currently being drawn on.
+    @Published public var activeDisplay: CGDirectDisplayID?
+
+    /// Part 2 features are wired in. Menus enable them when true.
+    public var extrasAvailable = false
+
+    private init() {}
+}
