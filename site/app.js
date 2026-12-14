@@ -246,6 +246,10 @@
     labels[k].dataset.full = s;
   });
   const snapDot = el("circle", { cx: 0, cy: 0, r: 9, fill: "none", stroke: C.blue, "stroke-width": 3, opacity: 0 }, boardMarks);
+  const boardSel = [0, 1].map(() => el("rect", { x: 0, y: 0, width: 0, height: 0, rx: 6, fill: "none", stroke: C.blue, "stroke-width": 2.5, "stroke-dasharray": "9 7", opacity: 0 }, boardMarks));
+
+  // Zoom chapter: a mark drawn while the whole screen is zoomed in
+  mark("zoomUnder", { d: roughLine([228, 414], [596, 409], 71, 2), stroke: C.blue, "stroke-width": 6 });
 
   // Spotlight, flash
   const overlay = el("g", {}, svg);
@@ -287,6 +291,35 @@
   const swRing = el("circle", { cx: 0, cy: 79, r: 11, fill: "none", stroke: "#fff", "stroke-width": 2 }, toolbar);
   swatches.forEach((c, i) => el("circle", { cx: swX(i), cy: 79, r: 7.5, fill: c }, toolbar));
   el("circle", { cx: swX(5), cy: 79, r: 7.5, fill: "url(#grad-ink)" }, toolbar);
+
+  // Whiteboard toolbar: the app's second row, under the main one, only on the board.
+  const boardBar = el("g", { opacity: 0 }, toolbar);
+  el("rect", { x: 448, y: 112, width: 446, height: 54, rx: 14, fill: "rgba(28,28,34,0.92)", stroke: "rgba(255,255,255,0.08)" }, boardBar);
+  const BBX = { diamond: 480, elbow: 524, fill: 568, look: 612, grid: 656, align: 714, group: 758, ungroup: 802, export: 860 };
+  const BB_ICON = {
+    diamond: ["M0 -9 L9 0 L0 9 L-9 0 Z"],
+    elbow: ["M-9 0 H8 M3 -5 L8 0 L3 5", "M-8 -8 V2 H8 M3 -3 L8 2 L3 7"],
+    fill: ["M-8 -8 H8 V8 H-8 Z M-8 2 L2 -8 M-3 8 L8 -3"],
+    look: ["M-7 -7 H7 V7 H-7 Z", "M-9 6 C-5 -8, 0 10, 4 -4 S 9 -2, 9 -6"],
+    grid: ["M-9 -9 H9 V9 H-9 Z M-3 -9 V9 M3 -9 V9 M-9 -3 H9 M-9 3 H9"],
+    align: ["M-9 -9 V9 M-5 -7 H8 V-2 H-5 Z M-5 2 H3 V7 H-5 Z"],
+    group: ["M-9 -4 H4 V9 H-9 Z M-4 -4 V-9 H9 V4 H4"],
+    ungroup: ["M-9 -4 H4 V9 H-9 Z M-4 -4 V-9 H9 V4 H4"],
+    export: ["M-7 -1 V8 H7 V-1 M0 4 V-9 M-4 -5 L0 -9 L4 -5"],
+  };
+  const bb = {};
+  Object.entries(BBX).forEach(([k, x]) => {
+    const pill = el("rect", { x: x - 20, y: 119, width: 40, height: 40, rx: 9, fill: "#F3F1EC", opacity: 0 }, boardBar);
+    const g = el("g", { transform: `translate(${x} 139)`, fill: "none", stroke: "#D9D7D1", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, boardBar);
+    const icons = BB_ICON[k].map((d) => el("path", { d, ...(k === "ungroup" ? { "stroke-dasharray": "3 3" } : {}) }, g));
+    bb[k] = { pill, g, icons };
+  });
+  // A dropdown, like the fill, align and export menus in the app.
+  const menu = el("g", { opacity: 0 }, svg);
+  const menuBg = el("rect", { x: 0, y: 0, width: 0, height: 0, rx: 10, fill: "rgba(40,40,46,0.97)", stroke: "rgba(255,255,255,0.1)" }, menu);
+  menuBg.style.filter = "drop-shadow(0 10px 24px rgba(0,0,0,0.3))";
+  const menuHi = el("rect", { x: 0, y: 0, width: 0, height: 30, rx: 6, fill: "#0A84FF", opacity: 0 }, menu);
+  const menuItems = Array.from({ length: 8 }, () => T(0, 0, "", 19, { fill: "#F3F1EC" }, menu));
 
   // Toast
   const toast = el("g", { opacity: 0 }, svg);
@@ -399,6 +432,20 @@
     const e = easeInOut(seg(f, 0.3, 0.7));
     state.cursor = [lerp(pts[i][0], pts[i + 1][0], e), lerp(pts[i][1], pts[i + 1][1], e)];
   }
+  // Moves through legs [start, end, from, to]; later legs take over once they begin.
+  function route(t, legs) {
+    state.cursor = legs[0][2];
+    legs.forEach(([a, b, from, to]) => { if (t >= a) moveCursor(from, to, seg(t, a, b)); });
+  }
+  // A click: a ripple where the pointer is, and a pressed board-bar button if named.
+  function click(t, at, x, y, key) {
+    const q = seg(t, at, at + 0.08);
+    if (q > 0 && q < 1) { state.dblclick = [x, y, q]; if (key) state.bbPress = [key, q]; }
+  }
+  const BBY = 139;
+  // Whole-screen zoom keeps the point under the pointer still.
+  const ZF = [400, 400];
+  const zoomPt = (p, s) => [ZF[0] + (p[0] - ZF[0]) * s, ZF[1] + (p[1] - ZF[1]) * s];
   function typeInto(node, full, p) { node.textContent = full.slice(0, Math.round(full.length * clamp(p))); }
   function showToast(text, o) { state.toast = { text, o }; }
   function wobbleAmp() { return state.sketch ?? 2.4; }
@@ -409,7 +456,8 @@
     const A = { x: 220, y: 300, w: 260, h: 130 };
     const Bx = { x: 640, y: lerp(300, 520, moveB), w: 260, h: 130 };
     const Cx = { x: 1040, y: 520, w: 260, h: 130 };
-    const D = { cx: 350, cy: 660, w: 250, h: 170 };
+    // Drawn a little off-center; the align step lines it up under Idea.
+    const D = { cx: 394 - 44 * (state.alignD || 0), cy: 660, w: 250, h: 170 };
     const a1 = [A.x + A.w + 10, A.y + A.h / 2];
     const b1 = [Bx.x - 10, Bx.y + Bx.h / 2];
     let ab;
@@ -431,7 +479,7 @@
       ab,
       bc: arrowD([c0, part("bc", c0, c1)], 8, amp * 0.6, 20),
       ad: arrowD([d0, part("ad", d0, d1)], 9, amp * 0.6, 20),
-      bEnd: b1,
+      bEnd: b1, aStart: a1,
       ends: { ab: part("ab", a1, b1), bc: part("bc", c0, c1), ad: part("ad", d0, d1) },
       corners: {
         boxA: [[A.x - 4, A.y], [A.x + A.w, A.y + A.h]],
@@ -625,7 +673,7 @@
         state.spot = easeOut(seg(t, 0.12, 0.3));
         tour([[1160, 470], [420, 372], [380, 482], [370, 592]], seg(t, 0.2, 0.95));
       } },
-    { say: "<kbd>⌥⇧Z</kbd> zooms. A magnifier follows your cursor, or the whole screen zooms.", aside: "Spotlight off first: <kbd>⌥⇧S</kbd> again.", keys: [[0.02, K("option", "shift", "s")], [0.25, K("option", "shift", "z")]],
+    { say: "<kbd>⌥⇧Z</kbd> zooms. A magnifier follows your cursor.", aside: "Spotlight off first: <kbd>⌥⇧S</kbd> again.", keys: [[0.02, K("option", "shift", "s")], [0.25, K("option", "shift", "z")]],
       run(t) {
         slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
         state.halo = 1; state.cursorMode = "pointer";
@@ -633,13 +681,30 @@
         state.lens = easeOut(seg(t, 0.3, 0.45));
         tour([[370, 592], [380, 482], [420, 372], [330, 190]], seg(t, 0.35, 0.95));
       } },
-    { say: "While drawing, <kbd>S</kbd> saves a screenshot.\nDrawings in, toolbar out.", keys: [[0.01, K("option", "shift", "z")], [0.1, K("option", "shift", "d")], [0.5, K("s")]],
+    { say: "Or zoom the whole screen: pick <b>Whole screen</b> in Settings.\nKeep drawing while zoomed. Marks land under your pen.", dur: 4200,
+      keys: [[0.02, K("option", "shift", "z")], [0.12, K("option", "shift", "z")], [0.42, K("option", "shift", "d")], [0.5, []]],
       run(t) {
         slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
-        state.halo = 1; state.cursorMode = t > 0.2 ? "draw" : "pointer"; state.color = C.green;
+        state.halo = 1; state.color = C.blue;
         state.lens = 1 - easeOut(seg(t, 0.02, 0.1));
-        state.toolbar = easeOut(seg(t, 0.12, 0.3));
-        moveCursor([330, 190], along(M.mobileRing, 0), seg(t, 0.05, 0.18));
+        state.wz = easeInOut(seg(t, 0.14, 0.38));
+        state.toolbar = easeOut(seg(t, 0.44, 0.56));
+        state.cursorMode = t > 0.46 ? "draw" : "pointer";
+        const s = 1 + state.wz;
+        const p = easeInOut(seg(t, 0.56, 0.9));
+        draw("zoomUnder", p);
+        const start = zoomPt([228, 414], 2);
+        if (p > 0 && p < 1) state.cursor = zoomPt(along(M.zoomUnder, p), s);
+        else if (p >= 1) state.cursor = zoomPt([596, 409], 2);
+        else route(t, [[0, 0.1, [330, 190], ZF], [0.4, 0.54, ZF, start]]);
+      } },
+    { say: "While drawing, <kbd>S</kbd> saves a screenshot.\nDrawings in, toolbar out.", keys: [[0.01, K("option", "shift", "z")], [0.5, K("s")]],
+      run(t) {
+        slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
+        state.halo = 1; state.cursorMode = "draw"; state.color = C.green;
+        state.wz = 1 - easeInOut(seg(t, 0.02, 0.14));
+        state.toolbar = 1;
+        moveCursor(zoomPt([596, 409], 2), along(M.mobileRing, 0), seg(t, 0.05, 0.18));
         drawWithCursor("mobileRing", easeInOut(seg(t, 0.18, 0.4)));
         if (t > 0.4) moveCursor(along(M.mobileRing, 1), [1160, 470], seg(t, 0.4, 0.55));
         state.flash = seg(t, 0.55, 0.6) * (1 - seg(t, 0.6, 0.78));
@@ -652,6 +717,7 @@
         slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
         state.halo = 1; state.board = easeInOut(seg(t, 0.15, 0.6)); state.toolbar = 1; state.cursorMode = "draw"; state.color = C.blue;
         M.mobileRing.setAttribute("opacity", 1 - state.board);
+        M.zoomUnder.setAttribute("opacity", 1 - state.board);
         moveCursor([1160, 470], [220, 300], seg(t, 0.5, 0.95));
       } },
     { theme: "paper", say: "Draw two boxes. Join them with an arrow, and it sticks.", keys: [[0.02, K("r")], [0.6, K("a")]],
@@ -689,28 +755,53 @@
       } },
     { theme: "paper", say: "<kbd>D</kbd> draws a diamond for the big decisions.", keys: [[0.02, K("d")], [0.6, K("a")]],
       run(t) {
-        state.halo = 1; state.board = 1; state.toolbar = 1; state.cursorMode = "draw"; state.color = C.red; state.tool = "rect";
+        state.halo = 1; state.board = 1; state.toolbar = 1; state.cursorMode = "draw"; state.color = C.red; state.tool = t < 0.6 ? "diamond" : "arrow";
         state.moveB = 1; state.typeA = 1; state.typeB = 1; state.typeC = 1;
         state.boardDraw = { boxA: 1, boxB: 1, ab: 1, boxC: 1, bc: 1, diamond: easeInOut(seg(t, 0.08, 0.45)), ad: easeInOut(seg(t, 0.62, 0.85)) };
         state.boardCursor = t < 0.5 ? ["diamond", seg(t, 0.08, 0.45)] : ["ad", seg(t, 0.62, 0.85)];
         state.typeD = seg(t, 0.46, 0.6);
       } },
-    { theme: "paper", say: "Snap to a grid. Bend arrows into elbows. Fill shapes with hatching.", aside: "Group with <kbd>⌘G</kbd>, align and distribute from the board's toolbar.", keys: [[0.05, K("command", "'")]],
+    { theme: "paper", say: "<kbd>⌘'</kbd> snaps to a grid.\nThe arrow button bends the selected arrow into an elbow.\nThe fill button hatches the selected shape.",
+      aside: "<kbd>⌘</kbd>-click to select.", dur: 5600,
+      keys: [[0.03, K("command", "'")], [0.16, []], [0.29, K("command")], [0.37, []], [0.66, K("command")], [0.74, []]],
       run(t) {
-        state.halo = 1; state.board = 1; state.toolbar = 1; state.cursorMode = "pointer";
-        state.moveB = 1; state.typeA = 1; state.typeB = 1; state.typeC = 1; state.typeD = 1;
-        state.boardDraw = { boxA: 1, boxB: 1, ab: 1, boxC: 1, bc: 1, diamond: 1, ad: 1 };
-        state.grid = easeOut(seg(t, 0.08, 0.3)); state.elbow = easeInOut(seg(t, 0.35, 0.6)); state.hatch = easeOut(seg(t, 0.65, 0.85));
-        state.boardCursor = ["static", [1170, 760]];
+        boardBase(); state.cursorMode = "pointer";
+        state.grid = easeOut(seg(t, 0.05, 0.18));
+        const arrowMid = [560, 475], ship = [1170, 585];
+        const hatch = [BBX.fill + 40, 229];
+        route(t, [[0, 0.01, [1170, 760], [1170, 760]], [0.17, 0.29, [1170, 760], arrowMid], [0.36, 0.45, arrowMid, [BBX.elbow, BBY]],
+          [0.6, 0.68, [BBX.elbow, BBY], ship], [0.72, 0.79, ship, [BBX.fill, BBY]], [0.82, 0.87, [BBX.fill, BBY], hatch]]);
+        click(t, 0.31, ...arrowMid); click(t, 0.47, BBX.elbow, BBY, "elbow");
+        click(t, 0.69, ...ship); click(t, 0.8, BBX.fill, BBY, "fill"); click(t, 0.88, ...hatch);
+        state.elbow = easeInOut(seg(t, 0.49, 0.6));
+        if (t > 0.31 && t < 0.69) state.bsel = { keys: ["ab"] };
+        if (t > 0.69) state.bsel = { keys: ["boxC"] };
+        if (t > 0.8 && t < 0.89) state.menu = { x: BBX.fill - 20, items: ["No fill", "Hatched", "Cross-hatched", "Solid"], hi: t > 0.85 ? 1 : -1 };
+        state.hatch = easeOut(seg(t, 0.89, 0.97));
       } },
-    { theme: "paper", say: "Hand-drawn or clean, your call. Then export it as a PNG or SVG.", keys: [],
+    { theme: "paper", say: "<kbd>⌘</kbd>-drag to select a few shapes.\nThe align button lines them up.\n<kbd>⌘G</kbd> groups them.", dur: 5000,
+      keys: [[0.1, K("command")], [0.36, []], [0.8, K("command", "g")]],
       run(t) {
-        state.halo = 1; state.board = 1; state.toolbar = 1; state.cursorMode = "pointer";
-        state.moveB = 1; state.typeA = 1; state.typeB = 1; state.typeC = 1; state.typeD = 1; state.grid = 1; state.elbow = 1; state.hatch = 1;
-        state.boardDraw = { boxA: 1, boxB: 1, ab: 1, boxC: 1, bc: 1, diamond: 1, ad: 1 };
-        state.sketch = 2.4 * (1 - easeInOut(seg(t, 0.1, 0.4))) + 2.4 * easeInOut(seg(t, 0.5, 0.7));
-        state.boardCursor = ["static", [1170, 760]];
-        if (t > 0.72) showToast("Board saved as Whiteboard.png", Math.min(seg(t, 0.72, 0.8), 1 - seg(t, 0.94, 1)));
+        boardBase(); state.cursorMode = "pointer"; state.grid = 1; state.elbow = 1; state.hatch = 1;
+        const from = [BBX.fill + 40, 229], b0 = [170, 270], b1 = [540, 770];
+        const item = [BBX.align + 40, 229];
+        route(t, [[0, 0.1, from, b0], [0.12, 0.34, b0, b1], [0.4, 0.5, b1, [BBX.align, BBY]], [0.55, 0.6, [BBX.align, BBY], item], [0.7, 0.8, item, [720, 560]]]);
+        if (t > 0.12 && t < 0.36) state.band = [b0, [lerp(b0[0], b1[0], easeInOut(seg(t, 0.12, 0.34))), lerp(b0[1], b1[1], easeInOut(seg(t, 0.12, 0.34)))]];
+        click(t, 0.52, BBX.align, BBY, "align"); click(t, 0.62, ...item);
+        if (t > 0.52 && t < 0.63) state.menu = { x: BBX.align - 20, items: ["Align left", "Align centers", "Align right", "Align top", "Align middles", "Align bottom", "Distribute horizontally", "Distribute vertically"], hi: t > 0.59 ? 1 : -1 };
+        state.alignD = easeInOut(seg(t, 0.63, 0.76));
+        if (t > 0.35) state.bsel = { keys: ["boxA", "diamond"], group: t > 0.82 };
+      } },
+    { theme: "paper", say: "The look button switches hand&#8209;drawn and clean.\nThe share button exports a PNG or SVG.", dur: 4600,
+      run(t) {
+        boardBase(); state.cursorMode = "pointer"; state.grid = 1; state.elbow = 1; state.hatch = 1; state.alignD = 1;
+        const look = [BBX.look, BBY], exp = [BBX.export, BBY], png = [BBX.export + 40, 195];
+        route(t, [[0, 0.12, [720, 560], look], [0.56, 0.66, look, exp], [0.7, 0.76, exp, png], [0.84, 0.95, png, [1060, 760]]]);
+        click(t, 0.14, ...look, "look"); click(t, 0.42, ...look, "look");
+        state.sketch = 2.4 * (1 - easeInOut(seg(t, 0.16, 0.36))) + 2.4 * easeInOut(seg(t, 0.44, 0.6));
+        click(t, 0.68, ...exp, "export"); click(t, 0.78, ...png);
+        if (t > 0.68 && t < 0.79) state.menu = { x: BBX.export - 20, items: ["Export as PNG…", "Export as SVG…"], hi: t > 0.75 ? 0 : -1 };
+        if (t > 0.8) showToast("Board saved as Whiteboard.png", Math.min(seg(t, 0.8, 0.86), 1 - seg(t, 0.95, 1)));
       } },
 
     // 9. Links
@@ -729,10 +820,11 @@
       } },
   ];
 
-  function boardDone() {
-    Object.assign(state, { halo: 1, board: 1, toolbar: 1, moveB: 1, typeA: 1, typeB: 1, typeC: 1, typeD: 1, grid: 1, elbow: 1, hatch: 1 });
+  // The finished flowchart, before the board-bar steps change it.
+  function boardBase() {
+    Object.assign(state, { halo: 1, board: 1, toolbar: 1, moveB: 1, typeA: 1, typeB: 1, typeC: 1, typeD: 1 });
     state.boardDraw = { boxA: 1, boxB: 1, ab: 1, boxC: 1, bc: 1, diamond: 1, ad: 1 };
-    state.boardCursor = null; state.sketch = undefined;
+    state.boardCursor = null; state.bsel = null; state.menu = null; state.band = null;
   }
 
   /* ---------- render the narration column ---------- */
@@ -826,6 +918,27 @@
     snapDot.setAttribute("opacity", state.snap || 0);
     snapDot.setAttribute("r", 9 + 10 * (state.snap || 0));
 
+    // selection outlines: one per shape, or one around a group
+    const selBox = (k) => {
+      if (k === "ab") { const [a, b] = [g.aStart, g.bEnd]; return [Math.min(a[0], b[0]) - 12, Math.min(a[1], b[1]) - 12, Math.max(a[0], b[0]) + 12, Math.max(a[1], b[1]) + 12]; }
+      const [a, b] = g.corners[k]; return [a[0] - 10, a[1] - 10, b[0] + 10, b[1] + 10];
+    };
+    let boxes = [];
+    if (state.bsel) {
+      boxes = state.bsel.keys.map(selBox);
+      if (state.bsel.group) boxes = [boxes.reduce((u, r) => [Math.min(u[0], r[0]) - 4, Math.min(u[1], r[1]) - 4, Math.max(u[2], r[2]) + 4, Math.max(u[3], r[3]) + 4])];
+    }
+    boardSel.forEach((r, i) => {
+      const bx = boxes[i];
+      r.setAttribute("opacity", bx ? 1 : 0);
+      if (bx) { r.setAttribute("x", bx[0]); r.setAttribute("y", bx[1]); r.setAttribute("width", bx[2] - bx[0]); r.setAttribute("height", bx[3] - bx[1]); }
+    });
+    if (state.band) {
+      const [[x0, y0], [x1, y1]] = state.band;
+      band.setAttribute("x", Math.min(x0, x1)); band.setAttribute("y", Math.min(y0, y1));
+      band.setAttribute("width", Math.abs(x1 - x0)); band.setAttribute("height", Math.abs(y1 - y0)); band.setAttribute("opacity", 1);
+    }
+
     const bc = state.boardCursor;
     if (bc) {
       const [what, p] = bc;
@@ -852,6 +965,10 @@
     for (let i = from; i < stepIndex; i++) steps[i].run(1);
     active.run(t);
 
+    // whole-screen zoom
+    const wz = state.wz || 0;
+    world.setAttribute("transform", wz > 0 ? `translate(${ZF[0]} ${ZF[1]}) scale(${1 + wz}) translate(${-ZF[0]} ${-ZF[1]})` : "");
+
     // board
     const boardOn = state.board ?? 0;
     document.getElementById("board-wipe").setAttribute("width", 1440 * boardOn);
@@ -867,6 +984,36 @@
     const ci = state.color === "grad" ? 5 : swatches.indexOf(state.color);
     swRing.setAttribute("cx", swX(ci < 0 ? 0 : ci));
     swRing.setAttribute("opacity", ci < 0 ? 0 : 1);
+    toolPill.setAttribute("opacity", ti < 0 ? 0 : 1);
+
+    // whiteboard toolbar
+    const bo = (state.board || 0) * tb;
+    boardBar.setAttribute("opacity", bo);
+    if (bo > 0) {
+      const on = { grid: (state.grid || 0) > 0.5, diamond: state.tool === "diamond" };
+      const [pk, pq] = state.bbPress || [];
+      for (const k in bb) {
+        const press = k === pk && pq > 0 && pq < 1 ? 1 - 0.5 * pq : 0;
+        const o = Math.max(on[k] ? 1 : 0, press);
+        bb[k].pill.setAttribute("opacity", o);
+        bb[k].g.setAttribute("stroke", o > 0.5 ? "#1C1B1F" : "#D9D7D1");
+      }
+      const swap = { elbow: (state.elbow || 0) > 0.5 ? 1 : 0, look: wobbleAmp() > 1.2 ? 1 : 0 };
+      for (const k in swap) bb[k].icons.forEach((ic, i) => ic.setAttribute("opacity", i === swap[k] ? 1 : 0));
+    }
+    const mn = bo > 0 ? state.menu : null;
+    menu.setAttribute("opacity", mn ? 1 : 0);
+    if (mn) {
+      const w = Math.max(...mn.items.map((s) => s.length)) * 10 + 44;
+      menuBg.setAttribute("x", mn.x); menuBg.setAttribute("y", 170); menuBg.setAttribute("width", w); menuBg.setAttribute("height", 16 + 34 * mn.items.length);
+      menuItems.forEach((n, i) => {
+        n.textContent = mn.items[i] || "";
+        n.setAttribute("x", mn.x + 22); n.setAttribute("y", 202 + 34 * i);
+        n.setAttribute("fill", "#F3F1EC");
+      });
+      menuHi.setAttribute("opacity", mn.hi >= 0 ? 1 : 0);
+      menuHi.setAttribute("x", mn.x + 8); menuHi.setAttribute("y", 180 + 34 * mn.hi); menuHi.setAttribute("width", w - 16);
+    }
 
     // spotlight
     const [cx, cy] = state.cursor;
