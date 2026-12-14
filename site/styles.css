@@ -579,3 +579,9 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
 }
 .chbar:has(select:focus-visible) { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 4px; border-radius: 6px; }
 @media (max-width: 999px) { .rail { display: none; } .chbar { display: grid; } .step .chapter { display: none; } }
+
+/* One shortcut per line. */
+.say .ln { display: block; }
+.say .ln + .ln { margin-top: 0.35em; }
+/* Phones: only the current step shows, so the next one never peeks in. */
+@media (max-width: 999px) { .step:not(.active) { opacity: 0; } }

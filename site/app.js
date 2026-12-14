@@ -462,9 +462,9 @@
     // 2. Tools and colors
     { ch: [2, "Tools and <em>colors</em>"], say: "<kbd>A</kbd> for an arrow.", keys: [[0.05, K("a")]],
       run(t) { state.cursorMode = "draw"; state.tool = "arrow"; moveCursor([480, 390], [548, 420], seg(t, 0, 0.25)); dragArrow(easeInOut(seg(t, 0.25, 0.8))); } },
-    { say: "<kbd>R</kbd> for a box. <kbd>C</kbd> for a circle. <kbd>D</kbd> for a diamond.", keys: [[0.05, K("r")]],
+    { say: "<kbd>R</kbd> for a box.\n<kbd>C</kbd> for a circle.\n<kbd>D</kbd> for a diamond.", keys: [[0.05, K("r")]],
       run(t) { state.cursorMode = "draw"; state.tool = "rect"; moveCursor([1140, 272], [92, 118], seg(t, 0, 0.25)); dragBox("box", easeInOut(seg(t, 0.3, 0.8)), [92, 118], [488, 220]); } },
-    { say: "Number keys <kbd>1</kbd> to <kbd>5</kbd> switch colors. <kbd>G</kbd> rolls a random gradient.", keys: [[0.02, K("4")], [0.5, K("g")]],
+    { say: "<kbd>1</kbd> to <kbd>5</kbd> switch colors.\n<kbd>G</kbd> rolls a random gradient.", keys: [[0.02, K("4")], [0.5, K("g")]],
       run(t) {
         state.cursorMode = "draw"; state.tool = "pen";
         state.color = t > 0.04 ? C.blue : C.red; if (t > 0.52) state.color = "grad";
@@ -473,14 +473,14 @@
         if (t > 0.45) moveCursor([520, 262], [124, 612], seg(t, 0.45, 0.58));
         drawWithCursor("wave", easeInOut(seg(t, 0.58, 0.92)));
       } },
-    { say: "<kbd>H</kbd> highlights. <kbd>T</kbd> types.", keys: [[0.02, K("2", "h")], [0.5, K("t")]],
+    { say: "<kbd>H</kbd> highlights.\n<kbd>T</kbd> types.", keys: [[0.02, K("2", "h")], [0.5, K("t")]],
       run(t) {
         state.cursorMode = "draw"; state.color = C.yellow; state.tool = t > 0.5 ? "text" : "highlighter";
         moveCursor([404, 612], [114, 690], seg(t, 0, 0.12));
         drawWithCursor("hi", easeInOut(seg(t, 0.12, 0.45)));
         if (t > 0.48) { moveCursor([652, 690], [1150, 222], seg(t, 0.48, 0.6)); shipText.setAttribute("opacity", 1); typeInto(shipText, "Ship it!", seg(t, 0.62, 0.9)); }
       } },
-    { say: "<kbd>E</kbd> erases a whole mark in one swipe. <kbd>X</kbd> clears the lot.", aside: "<kbd>[</kbd> and <kbd>]</kbd> make lines thinner and wider.", keys: [[0.02, K("e")], [0.55, K("x")]],
+    { say: "<kbd>E</kbd> erases a whole mark in one swipe.\n<kbd>X</kbd> clears the lot.", aside: "<kbd>[</kbd> and <kbd>]</kbd> make lines thinner and wider.", keys: [[0.02, K("e")], [0.55, K("x")]],
       run(t) {
         state.cursorMode = "draw"; state.tool = "eraser"; state.color = C.yellow;
         moveCursor([1150, 222], [830, 280], seg(t, 0, 0.18));
@@ -560,7 +560,7 @@
         moveCursor([1290, 856], [520, 372], seg(t, 0, 0.25));
         drawWithCursor("check", easeInOut(seg(t, 0.28, 0.6)));
       } },
-    { say: "Or flip it with <kbd>I</kbd> for interactive mode. Click as usual, hold <kbd>fn</kbd> to draw.", keys: [[0.05, K("i")]],
+    { say: "Or flip it with <kbd>I</kbd> for interactive mode.\nClick as usual, hold <kbd>fn</kbd> to draw.", keys: [[0.05, K("i")]],
       run(t) {
         slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1); fillRect.setAttribute("opacity", 1);
         state.cursorMode = t > 0.1 ? "pointer" : "draw"; state.color = C.green;
@@ -735,7 +735,7 @@
     d.setAttribute("aria-label", `Step ${i + 1}`);
     let html = "";
     if (s.ch) html += `<h2 class="chapter"><span class="n num">${s.ch[0]}</span><span>${s.ch[1]}</span></h2>`;
-    html += `<p class="say">${s.say}</p>`;
+    html += `<p class="say">${s.say.split("\n").map((l) => `<span class="ln">${l}</span>`).join("")}</p>`;
     if (s.aside) html += `<p class="aside">${s.aside}</p>`;
     d.innerHTML = html;
     stepsEl.appendChild(d);
