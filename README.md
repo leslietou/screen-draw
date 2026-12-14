@@ -48,12 +48,12 @@ Pressing ⌥⇧D with the pointer on another display moves drawing to that displ
 
 | Key | Action |
 |---|---|
-| P | Pen (smooth, hand-drawn look) |
+| P or X | Pen (smooth, hand-drawn look) |
 | H | Highlighter |
 | L | Line |
 | A | Arrow |
 | R | Rectangle |
-| C | Ellipse |
+| C or O | Ellipse |
 | T | Text |
 | E | Eraser (removes whole marks) |
 | 1 to 5 | Favorite colors |
@@ -61,16 +61,16 @@ Pressing ⌥⇧D with the pointer on another display moves drawing to that displ
 | [ and ] | Thinner and wider |
 | W | Preset width |
 | F | Fade on or off |
-| X | Clear all |
 | I | Interactive mode on or off |
 | D | Diamond |
 | S | Save a screenshot to your chosen folder |
 | Esc | Stop drawing (commits text first) |
 | ⌘Z, ⇧⌘Z | Undo, redo |
+| ⌘Delete | Clear all |
 | ⌘C, ⌘V, ⌘X, ⌘A | Copy, paste, cut, select all marks |
 | Delete | Delete selected marks |
 
-Single keys are customizable in Settings > Shortcuts. The ⌘ keys, Delete and Esc are fixed.
+Single keys are customizable in Settings > Shortcuts. The ⌘ keys, Delete and Esc are fixed. The box, diamond, arrow, line, pen, text and eraser keys are single letters; X also picks the pen and O the circle, unless you assign them to something else.
 
 Modifiers while drawing:
 

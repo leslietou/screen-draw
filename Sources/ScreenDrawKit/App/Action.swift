@@ -143,7 +143,6 @@ public enum Action: String, CaseIterable, Codable {
         case .gradient: code = kVK_ANSI_G
         case .wider: code = kVK_ANSI_RightBracket
         case .thinner: code = kVK_ANSI_LeftBracket
-        case .clear: code = kVK_ANSI_X
         case .fade: code = kVK_ANSI_F
         case .screenshot: code = kVK_ANSI_S
         case .interactive: code = kVK_ANSI_I

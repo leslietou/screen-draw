@@ -100,7 +100,8 @@ struct ToolbarView: View {
                 .disabled(!model.canUndo).opacity(model.canUndo ? 1 : 0.4)
             ToolButton(symbol: "arrow.uturn.forward", label: "Redo (⇧⌘Z)", selected: false) { perform(.redo) }
                 .disabled(!model.canRedo).opacity(model.canRedo ? 1 : 0.4)
-            ToolButton(symbol: "trash", label: "Clear" + key(.clear), selected: false, hint: hint(.clear)) { perform(.clear) }
+            ToolButton(symbol: "trash", label: "Clear (⌘⌫" + (store.settings.shortcuts.drawCombo(.clear).map { " or \($0.display)" } ?? "") + ")",
+                       selected: false, hint: hint(.clear) ?? (store.settings.toolbar.showKeyHints ? "⌘⌫" : nil)) { perform(.clear) }
                 .disabled(!model.hasMarks).opacity(model.hasMarks ? 1 : 0.4)
             Spacer().frame(width: 14)
             ToolButton(symbol: "xmark", label: "Stop annotating (Esc)", selected: false) { perform(.stop) }

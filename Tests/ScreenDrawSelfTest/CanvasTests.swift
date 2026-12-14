@@ -175,11 +175,21 @@ func canvasSuite() {
         check(h.doc.marks.count == count)
     }
 
-    run("X clears all, undo restores") {
+    run("⌘Delete clears all, undo restores") {
         let count = h.doc.marks.count
-        h.key(kVK_ANSI_X, "x")
+        check(count > 0)
+        h.key(kVK_Delete, "\u{7F}", [.command])
         check(h.doc.marks.isEmpty)
         h.key(kVK_ANSI_Z, "z", [.command])
         check(h.doc.marks.count == count)
+    }
+
+    run("X and O pick pen and circle") {
+        let count = h.doc.marks.count
+        h.key(kVK_ANSI_O, "o")
+        check(SettingsStore.shared.settings.drawing.tool == .ellipse)
+        h.key(kVK_ANSI_X, "x")
+        check(SettingsStore.shared.settings.drawing.tool == .pen)
+        check(h.doc.marks.count == count, "X no longer clears")
     }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Combine
 
 /// The hub. Every trigger calls `perform`. Owns the windows and controllers.
@@ -79,11 +80,18 @@ public final class AppController {
         HotKeyCenter.shared.register(map)
     }
 
+    /// Second keys for the pen and circle, for people used to other drawing tools.
+    /// They only apply when no action is assigned to that key.
+    static let secondKeyAliases: [Int: Action] = [kVK_ANSI_X: .pen, kVK_ANSI_O: .ellipse]
+
     public func drawKeyAction(_ keyCode: Int) -> Action? {
         let s = settings.shortcuts
-        return Action.allCases.first { a in
+        let assigned = Action.allCases.first { a in
             a.allowsDrawKey && (!a.isExtra || state.extrasAvailable) && s.drawCombo(a)?.keyCode == UInt32(keyCode)
         }
+        if let assigned { return assigned }
+        let taken = Action.allCases.contains { s.drawCombo($0)?.keyCode == UInt32(keyCode) }
+        return taken ? nil : Self.secondKeyAliases[keyCode]
     }
 
     // MARK: perform

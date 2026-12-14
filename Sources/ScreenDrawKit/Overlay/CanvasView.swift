@@ -165,6 +165,7 @@ public final class CanvasView: NSView {
             case kVK_ANSI_V: tools.paste(); return true
             case kVK_ANSI_X: tools.copySelection(); document.deleteSelection(); return true
             case kVK_ANSI_A: document.select(Set(document.marks.map(\.id))); return true
+            case kVK_Delete, kVK_ForwardDelete: app.perform(.clear); return true
             default:
                 return app.whiteboardKey(event)
             }
