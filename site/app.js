@@ -480,7 +480,7 @@
         drawWithCursor("hi", easeInOut(seg(t, 0.12, 0.45)));
         if (t > 0.48) { moveCursor([652, 690], [1150, 222], seg(t, 0.48, 0.6)); shipText.setAttribute("opacity", 1); typeInto(shipText, "Ship it!", seg(t, 0.62, 0.9)); }
       } },
-    { say: "<kbd>E</kbd> erases a whole mark in one swipe.\n<kbd>X</kbd> clears the lot.", aside: "<kbd>[</kbd> and <kbd>]</kbd> make lines thinner and wider.", keys: [[0.02, K("e")], [0.55, K("x")]],
+    { say: "<kbd>E</kbd> erases a whole mark in one swipe.\n<kbd>⌘⌫</kbd> clears the lot.", aside: "<kbd>[</kbd> and <kbd>]</kbd> make lines thinner and wider.", keys: [[0.02, K("e")], [0.55, K("command", "delete")]],
       run(t) {
         state.cursorMode = "draw"; state.tool = "eraser"; state.color = C.yellow;
         moveCursor([1150, 222], [830, 280], seg(t, 0, 0.18));
@@ -617,11 +617,41 @@
         state.toolbar = o; state.cursor = [1160, 470];
       } },
 
-    // 7. Whiteboard
-    { ch: [7, "The <em>whiteboard</em>"], theme: "paper", say: "<kbd>⌥⇧W</kbd> swaps your screen for a clean board.", keys: [[0.05, K("option", "shift", "w")]],
+    // 7. Spotlight, zoom, screenshots (on your regular screen)
+    { ch: [7, "Show what <em>matters</em>"], say: "<kbd>⌥⇧S</kbd> turns on the spotlight. Everything else steps back.", aside: "Works any time, drawing or not.", keys: [[0.05, K("option", "shift", "s")]],
       run(t) {
         slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
-        state.halo = 1; state.board = easeInOut(seg(t, 0.15, 0.6)); state.toolbar = state.board; state.cursorMode = "draw"; state.color = C.blue;
+        state.halo = 1; state.cursorMode = "pointer";
+        state.spot = easeOut(seg(t, 0.12, 0.3));
+        tour([[1160, 470], [420, 372], [380, 482], [370, 592]], seg(t, 0.2, 0.95));
+      } },
+    { say: "<kbd>⌥⇧Z</kbd> zooms. A magnifier follows your cursor, or the whole screen zooms.", aside: "Spotlight off first: <kbd>⌥⇧S</kbd> again.", keys: [[0.02, K("option", "shift", "s")], [0.25, K("option", "shift", "z")]],
+      run(t) {
+        slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
+        state.halo = 1; state.cursorMode = "pointer";
+        state.spot = 1 - easeOut(seg(t, 0.04, 0.2));
+        state.lens = easeOut(seg(t, 0.3, 0.45));
+        tour([[370, 592], [380, 482], [420, 372], [330, 190]], seg(t, 0.35, 0.95));
+      } },
+    { say: "While drawing, <kbd>S</kbd> saves a screenshot.\nDrawings in, toolbar out.", keys: [[0.01, K("option", "shift", "z")], [0.1, K("option", "shift", "d")], [0.5, K("s")]],
+      run(t) {
+        slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
+        state.halo = 1; state.cursorMode = t > 0.2 ? "draw" : "pointer"; state.color = C.green;
+        state.lens = 1 - easeOut(seg(t, 0.02, 0.1));
+        state.toolbar = easeOut(seg(t, 0.12, 0.3));
+        moveCursor([330, 190], along(M.mobileRing, 0), seg(t, 0.05, 0.18));
+        drawWithCursor("mobileRing", easeInOut(seg(t, 0.18, 0.4)));
+        if (t > 0.4) moveCursor(along(M.mobileRing, 1), [1160, 470], seg(t, 0.4, 0.55));
+        state.flash = seg(t, 0.55, 0.6) * (1 - seg(t, 0.6, 0.78));
+        if (t > 0.62) showToast("Screenshot saved to Desktop", Math.min(seg(t, 0.62, 0.7), 1 - seg(t, 0.94, 1)));
+      } },
+
+    // 8. Whiteboard
+    { ch: [8, "The <em>whiteboard</em>"], theme: "paper", say: "<kbd>⌥⇧W</kbd> swaps your screen for a clean board.", keys: [[0.05, K("option", "shift", "w")]],
+      run(t) {
+        slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
+        state.halo = 1; state.board = easeInOut(seg(t, 0.15, 0.6)); state.toolbar = 1; state.cursorMode = "draw"; state.color = C.blue;
+        M.mobileRing.setAttribute("opacity", 1 - state.board);
         moveCursor([1160, 470], [220, 300], seg(t, 0.5, 0.95));
       } },
     { theme: "paper", say: "Draw two boxes. Join them with an arrow, and it sticks.", keys: [[0.02, K("r")], [0.6, K("a")]],
@@ -683,32 +713,11 @@
         if (t > 0.72) showToast("Board saved as Whiteboard.png", Math.min(seg(t, 0.72, 0.8), 1 - seg(t, 0.94, 1)));
       } },
 
-    // 8. Spotlight, zoom, screenshots
-    { ch: [8, "Show what <em>matters</em>"], say: "<kbd>⌥⇧S</kbd> turns on the spotlight. Everything else steps back.", keys: [[0.05, K("option", "shift", "s")]],
-      run(t) {
-        boardDone(); state.cursorMode = "pointer";
-        state.spot = easeOut(seg(t, 0.12, 0.3));
-        tour([[350, 365], [770, 585], [1170, 585]], seg(t, 0.25, 0.92));
-      } },
-    { say: "<kbd>⌥⇧Z</kbd> zooms. A magnifier follows your cursor, or the whole screen zooms.", aside: "Spotlight off first: <kbd>⌥⇧S</kbd> again.", keys: [[0.02, K("option", "shift", "s")], [0.25, K("option", "shift", "z")]],
-      run(t) {
-        boardDone(); state.cursorMode = "pointer";
-        state.spot = 1 - easeOut(seg(t, 0.04, 0.2));
-        state.lens = easeOut(seg(t, 0.3, 0.45));
-        tour([[1170, 585], [770, 585], [350, 365], [350, 660]], seg(t, 0.35, 0.95));
-      } },
-    { say: "<kbd>S</kbd> saves a screenshot, drawings included. Toolbar left out.", keys: [[0.05, K("s")]],
-      run(t) {
-        boardDone(); state.cursorMode = "draw"; state.color = C.blue;
-        state.cursor = [350, 680];
-        state.flash = seg(t, 0.15, 0.2) * (1 - seg(t, 0.2, 0.4));
-        if (t > 0.3) showToast("Screenshot saved to Desktop", Math.min(seg(t, 0.3, 0.4), 1 - seg(t, 0.9, 1)));
-      } },
-
     // 9. Links
     { ch: [9, "One <em>tap</em>"], say: "Every action has its own link, like <code>screendraw://spotlight</code>.", aside: "Put them on a Stream Deck, in Raycast, or in Apple Shortcuts. One tap, nothing to remember.",
       run(t) {
-        boardDone(); state.cursorMode = "pointer"; state.toolbar = 1;
+        state.board = 0; state.halo = 1; state.cursorMode = "pointer"; state.toolbar = 1;
+        slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1); M.mobileRing.setAttribute("opacity", 1); M.mobileRing.setAttribute("stroke-dashoffset", 0);
         link.setAttribute("opacity", easeOut(seg(t, 0.05, 0.18)));
         typeInto(linkText, "screendraw://spotlight", seg(t, 0.12, 0.45));
         pad.setAttribute("opacity", easeOut(seg(t, 0.3, 0.45)));
@@ -716,7 +725,7 @@
         padKeys[1].r.setAttribute("fill", press ? C.yellow : t > 0.62 ? "#3A3A44" : "#26262D");
         moveCursor([720, 500], [1210, 650], seg(t, 0.35, 0.55));
         state.spot = easeOut(seg(t, 0.6, 0.75));
-        if (state.spot > 0) moveCursor([1210, 650], [470, 365], seg(t, 0.65, 0.95));
+        if (state.spot > 0) moveCursor([1210, 650], [400, 592], seg(t, 0.65, 0.95));
       } },
   ];
 
@@ -1184,15 +1193,19 @@
   // Drawing keys work while the playground is on screen.
   let pgVisible = false;
   new IntersectionObserver(([e]) => (pgVisible = e.isIntersecting), { threshold: 0.35 }).observe(canvas);
-  const keyMap = { p: "pen", h: "highlighter", l: "line", a: "arrow", r: "rect", c: "ellipse" };
+  const keyMap = { p: "pen", x: "pen", h: "highlighter", l: "line", a: "arrow", r: "rect", c: "ellipse", o: "ellipse" };
   window.addEventListener("keydown", (e) => {
+    if (pgVisible && e.metaKey && (e.key === "Backspace" || e.key === "Delete")) {
+      e.preventDefault(); clearPg();
+      const kbd = document.createElement("kbd"); kbd.textContent = "⌘⌫"; pgCast.replaceChildren(kbd);
+      return;
+    }
     if (!pgVisible || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.closest && e.target.closest("input, textarea")) return;
     const k = e.key.toLowerCase();
     let handled = true;
     if (keyMap[k]) setTool(keyMap[k]);
     else if (k >= "1" && k <= "5") setColor(pgColors[+k - 1][1]);
-    else if (k === "x") clearPg();
     else handled = false;
     if (handled) {
       e.preventDefault();
