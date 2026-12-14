@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Screen Draw: draw on anything</title>
+  <meta name="description" content="A tiny Mac app for marking up your screen while you record. Scroll to see how it works.">
+  <meta name="theme-color" content="#0C0C0F">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#playground">Skip to the playground</a>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <h1 class="hero-title">
+        Draw on <span class="hero-accent">anything<svg class="hero-ring" viewBox="0 0 420 150" aria-hidden="true"><path pathLength="1" d="M60 92 C 40 40, 210 8, 330 22 C 420 34, 418 110, 300 128 C 190 144, 50 132, 34 96 C 24 70, 70 46, 120 38"/></svg></span>.
+      </h1>
+      <p class="hero-sub">Screen Draw is a tiny Mac app for marking up your screen while you record. Scroll, and watch it work.</p>
+    </div>
+    <div class="scroll-cue" aria-hidden="true"><span></span></div>
+  </header>
+
+  <main class="tour" id="tour">
+    <div class="stage-col">
+      <div class="stage" id="stage">
+        <div class="display">
+          <svg id="scene" viewBox="0 0 1440 900" role="img" aria-label="A Mac screen showing Screen Draw in action"></svg>
+          <div class="keycast" id="keycast" aria-hidden="true"></div>
+        </div>
+        <div class="keyboard" id="keyboard" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="steps" id="steps"></div>
+  </main>
+
+  <section class="playground" id="playground" aria-labelledby="pg-title">
+    <div class="pg-head">
+      <h2 id="pg-title">Your <em>turn</em>.</h2>
+      <p>Draw in the box below. The same keys work here.</p>
+    </div>
+    <div class="pg-frame">
+      <canvas id="pg-canvas" aria-label="Drawing area. Drag to draw."></canvas>
+      <p class="pg-empty" id="pg-empty">Drag anywhere to draw</p>
+      <div class="pg-keycast" id="pg-keycast" aria-live="polite"></div>
+    </div>
+    <div class="pg-tools" role="toolbar" aria-label="Drawing tools">
+      <div class="pg-group" id="pg-toolset"></div>
+      <div class="pg-group" id="pg-colors"></div>
+      <button class="pg-clear" id="pg-clear" type="button">Clear <kbd>X</kbd></button>
+    </div>
+  </section>
+
+  <footer class="footer" id="footer">
+    <p class="wordmark">Screen Draw<svg class="wordmark-line" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path id="wm-path" pathLength="1" d="M10 38 C 180 18, 330 50, 520 30 S 860 18, 990 34"/></svg></p>
+    <p class="signoff">Made for people who explain things on screen.</p>
+    <p class="fine">For Mac. macOS 13 or later. Nothing you draw leaves your computer.</p>
+    <a class="top" href="#">Back to the top</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
