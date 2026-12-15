@@ -49,6 +49,13 @@ public final class EffectsController {
         state.annotating && state.catchingMouse && store.settings.general.showToolIndicator && !state.textEditing
     }
 
+    /// Only the display you're drawing on draws, so the tool badge shows only there.
+    private func indicatorShown(at p: NSPoint) -> Bool {
+        guard indicatorWanted, let active = state.activeDisplay else { return false }
+        guard let s = NSScreen.screens.first(where: { NSMouseInRect(p, $0.frame, false) }) else { return false }
+        return OverlayManager.displayID(s) == active
+    }
+
     /// Re-applies settings and decides what is shown. Cheap; call on any change.
     public func refresh(force: Bool = false) {
         let h = haloSettings
@@ -66,8 +73,9 @@ public final class EffectsController {
         halo.apply(h, scale: scale)
         Motion.instant {
             halo.isHidden = !h.enabled || h.visibility != .always
-            indicator.isHidden = !indicatorWanted
-            if indicatorWanted {
+            let shown = indicatorShown(at: NSEvent.mouseLocation)
+            indicator.isHidden = !shown
+            if shown {
                 indicator.update(tool: store.settings.drawing.tool, paint: store.settings.drawing.paint, scale: scale)
             }
             place(NSEvent.mouseLocation)
@@ -91,7 +99,9 @@ public final class EffectsController {
         let h = haloSettings
         Motion.instant {
             place(p)
-            if indicatorWanted {
+            let shown = indicatorShown(at: p)
+            indicator.isHidden = !shown
+            if shown {
                 indicator.update(tool: store.settings.drawing.tool, paint: store.settings.drawing.paint,
                                  scale: window.screen?.backingScaleFactor ?? 2)
             }
