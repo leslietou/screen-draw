@@ -26,6 +26,14 @@ struct ToolbarView: View {
         store.settings.shortcuts.drawCombo(a).map { " (\($0.display))" } ?? ""
     }
 
+    /// Tooltip for a mode button: its name, whether it's on, and its global shortcut.
+    private func mode(_ name: String, on: Bool, _ a: Action) -> String {
+        let k = store.settings.shortcuts.globalCombo(a).map { " (\($0.display))" } ?? ""
+        return (on ? "\(name) on. Turn off" : name) + k
+    }
+
+    private var switchKey: String { store.settings.general.switchKey.action }
+
     /// The key shown on a button. Only short keys fit, so combos with modifiers stay in the tooltip.
     private func hint(_ a: Action) -> String? {
         guard store.settings.toolbar.showKeyHints, let c = store.settings.shortcuts.drawCombo(a) else { return nil }
@@ -103,6 +111,22 @@ struct ToolbarView: View {
             ToolButton(symbol: "trash", label: "Clear (⌘⌫" + (store.settings.shortcuts.drawCombo(.clear).map { " or \($0.display)" } ?? "") + ")",
                        selected: false, hint: hint(.clear) ?? (store.settings.toolbar.showKeyHints ? "⌘⌫" : nil)) { perform(.clear) }
                 .disabled(!model.hasMarks).opacity(model.hasMarks ? 1 : 0.4)
+            Spacer().frame(width: 14)
+            // Modes you switch on the fly. The menu bar menu has them too, for when you're not drawing.
+            ToolButton(symbol: "rectangle.and.pencil.and.ellipsis", label: mode("Whiteboard", on: state.whiteboardOn, .whiteboard),
+                       selected: state.whiteboardOn) { perform(.whiteboard) }
+            ToolButton(symbol: "cursorarrow.rays", label: mode("Cursor highlight", on: store.settings.halo.enabled, .halo),
+                       selected: store.settings.halo.enabled) { perform(.halo) }
+            ToolButton(symbol: "flashlight.on.fill", label: mode("Spotlight", on: state.spotlightOn, .spotlight),
+                       selected: state.spotlightOn) { perform(.spotlight) }
+            ToolButton(symbol: "plus.magnifyingglass", label: mode("Zoom", on: state.zoomOn, .zoom),
+                       selected: state.zoomOn) { perform(.zoom) }
+            ToolButton(symbol: "cursorarrow.click.2",
+                       label: (store.settings.general.interactiveMode
+                               ? "Interactive mode on: clicks reach your apps, \(switchKey) to draw. Turn off"
+                               : "Interactive mode: let clicks reach your apps") + key(.interactive),
+                       selected: store.settings.general.interactiveMode, hint: hint(.interactive)) { perform(.interactive) }
+            ToolButton(symbol: "gearshape", label: "Settings (⌘,)", selected: false) { perform(.settings) }
             Spacer().frame(width: 14)
             ToolButton(symbol: "xmark", label: "Stop annotating (Esc)", selected: false) { perform(.stop) }
         }

@@ -17,12 +17,8 @@ struct ExtrasSettingsView: View {
         Form {
             Section("Whiteboard") {
                 ColorPicker("Board color", selection: colorBinding(ex.whiteboardColor), supportsOpacity: false)
-                Toggle("Hand-drawn look", isOn: ex.sketch)
-                Picker("New shape fill", selection: ex.boardFill) {
-                    ForEach(FillStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                Toggle("Elbow arrows", isOn: ex.elbowArrows)
-                Toggle("Snap to grid", isOn: ex.grid)
+                Text("The look, fill, arrow style and grid are on the board's own toolbar row.")
+                    .font(.callout).foregroundStyle(.secondary)
             }
             Section("Spotlight") {
                 Picker("Shape", selection: ex.spotlightShape) {
@@ -30,14 +26,19 @@ struct ExtrasSettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 SliderRow(title: "Size", value: ex.spotlightSize, range: 60...900, step: 10)
-                SliderRow(title: "Dim", value: ex.spotlightDim, range: 0.2...0.9, step: 0.05,
+                SliderRow(title: "Darken the rest", value: ex.spotlightDim, range: 0.2...0.9, step: 0.05,
                           format: { "\(Int(($0 * 100).rounded()))%" })
+                Text("How dark everything outside the spotlight gets.").font(.callout).foregroundStyle(.secondary)
             }
             Section("Zoom") {
                 Picker("Mode", selection: ex.zoomMode) {
                     ForEach(ZoomMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                Text(store.settings.extras.zoomMode == .lens
+                     ? "A magnifier follows your pointer."
+                     : "The whole screen zooms and follows your pointer. You can keep drawing while zoomed.")
+                    .font(.callout).foregroundStyle(.secondary)
                 SliderRow(title: "Level", value: ex.zoomLevel, range: 1.5...8, step: 0.5, format: ZoomMath.text)
                 SliderRow(title: "Magnifier size", value: ex.zoomSize, range: 160...640, step: 10)
                 Picker("Magnifier shape", selection: ex.zoomShape) {

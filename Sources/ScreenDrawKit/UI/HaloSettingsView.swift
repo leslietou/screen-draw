@@ -6,10 +6,11 @@ struct HaloSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Show cursor highlight", isOn: $store.settings.halo.enabled)
-                Picker("Show", selection: $store.settings.halo.visibility) {
+                Picker("Show the ring", selection: $store.settings.halo.visibility) {
                     ForEach(HaloVisibility.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                Text("A ring around your pointer so viewers can follow it. Turn it on and off from the toolbar or the menu bar.")
+                    .font(.callout).foregroundStyle(.secondary)
             }
             Section("Look") {
                 Picker("Shape", selection: $store.settings.halo.shape) {

@@ -212,6 +212,17 @@ struct SettingsTests {
         let old = Settings.decode(Data(#"{"toolbar":{"visible":false}}"#.utf8))
         check(old.toolbar.visible == false)
         check(old.toolbar.showKeyHints == true)
+        // Both switch keys off stranded interactive mode with no way to draw; loading repairs it.
+        let stranded = Settings.decode(Data(#"{"general":{"fnEnabled":false,"capsLockToggle":false,"interactiveMode":true}}"#.utf8))
+        check(stranded.general.fnEnabled == true)
+        check(stranded.general.switchKey == .fn)
+        // The switch-key choice maps onto the two keys and never turns both off.
+        var g = GeneralSettings()
+        for k in SwitchKey.allCases {
+            g.switchKey = k
+            check(g.switchKey == k)
+            check(g.fnEnabled || g.capsLockToggle)
+        }
     }
 
     func roundTripWithOptionalsAndShortcuts() throws {

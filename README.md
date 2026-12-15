@@ -85,12 +85,12 @@ Tablet pressure works with Wacom, XP-Pen and Apple Pencil over Sidecar.
 
 ## Whiteboard
 
-⌥⇧W covers the display under the pointer with a plain board. A second toolbar row holds the flowchart tools. Press ⌥⇧W again to go back to your screen. The board stays for the session, and across launches when "Keep drawings" is on.
+⌥⇧W covers the display under the pointer with a plain board. A second toolbar row holds the flowchart tools. Press ⌥⇧W again to go back to your screen. The board stays for the session, and across launches when "Remember drawings" is on.
 
 - **Arrows stick to shapes.** Start or end an arrow near a rectangle, ellipse or diamond and it snaps to the edge. Move the shape and the arrow follows. Drag an arrow on its own to detach it.
 - **Text in shapes.** Double-click a shape and type. Text centers and wraps, and shrinks to fit. Double-click an arrow to label it.
 - **⌘ arrow key** with one shape selected adds a linked copy of the shape in that direction and starts its label.
-- **Elbow arrows**: switch in the board toolbar or Settings. Selected arrows switch too.
+- **Elbow arrows**: switch in the board toolbar. Selected arrows switch too.
 - **⌥ drag** a selection to duplicate it.
 - **⌘G** groups, **⇧⌘G** ungroups. Clicking one grouped mark selects the group.
 - **Align and distribute** from the board toolbar.
@@ -110,7 +110,7 @@ On the board, Esc first clears the selection. Press it again to leave.
 
 - **Draw mode** (default): the screen under the pointer catches the mouse. Other displays stay usable. Hold Fn to click through.
 - **Interactive mode**: clicks, scrolling and typing reach your apps while drawings stay visible. Hold Fn to draw. The menu bar stays usable.
-- **Caps Lock option**: Caps Lock works like a held Fn, as a press-once switch.
+- **Caps Lock option**: set the switch key to Caps Lock and it works like a held Fn, as a press-once switch.
 
 ## URL actions
 
@@ -164,27 +164,25 @@ Use `open -g` so the link does not bring Screen Draw to the front.
 
 **General**
 - Show Screen Draw in: menu bar, Dock, or both (default both). Right-click the Dock icon for the main actions.
-- Interactive mode (default off).
-- Hold Fn to switch between drawing and clicking (default on).
-- Caps Lock switches too (default off). Caps Lock also turns on capitals while it is on.
-- Keep drawings when annotation turns off and across launches (default off).
+- Switch key: hold Fn, Caps Lock, or either one (default Fn). It swaps drawing and clicking, and in interactive mode it's how you draw. It can't be turned off, so interactive mode always has a way back to drawing. Caps Lock also types capitals while it's on.
+- Remember drawings (default off): marks stay when you press Esc and come back the next time you open Screen Draw.
 - Show the tool and color next to the cursor (default on).
-- Show short tips on screen (default on).
+- Show short messages on screen (default on).
 
 **Drawing**
 - Five favorite colors (red, yellow, green, blue, white by default).
-- Line width and preset width.
+- The width the W key jumps to. The current width lives on the toolbar.
 - Text font, default size, and hiding the "Type here" placeholder.
-- Fade: on or off, after 0 to 10 seconds (default 3). Marks fade together, the set time after your last mark. Hold Control while drawing to keep a mark.
+- Fade timing: 0 to 10 seconds (default 3). Turn fade on and off on the toolbar or with F. Marks fade together, the set time after your last mark. Hold Control while drawing to keep a mark.
 
 **Cursor highlight**
-- On or off. Show always, only while moving, or only on click.
+- Show always, only while moving, or only on click. Turn it on and off from the toolbar or the menu.
 - Shape: circle, squircle, rhombus. Color, size, ring thickness, opacity (default 75%).
 - Dashed ring, glow, gentle pulse.
 - Click animations: left and right click each on or off, each with its own color. Right clicks show a dashed double ring.
 
 **More tools**
-- Whiteboard: board color, hand-drawn look (default on), fill for new shapes, elbow arrows, snap to grid.
+- Whiteboard: board color. The look, fill, arrow style and grid are on the board's toolbar row.
 - Spotlight: shape, size, dim.
 - Zoom: magnifier or whole screen, level, magnifier size and shape, border, dim outside.
 - Screenshot folder.
@@ -193,6 +191,8 @@ Use `open -g` so the link does not bring Screen Draw to the front.
 - Global shortcuts and drawing keys, each with "Restore defaults" and "Clear all".
 - Warnings for duplicates, for shortcuts that take over ⌘Z, ⇧⌘Z and other system keys, and for shortcuts macOS refuses.
 
-## Menu
+## Toolbar and menu
+
+The toolbar's right end has buttons for Whiteboard, Cursor highlight, Spotlight, Zoom and Interactive mode (each lights up while on), and a gear for Settings. Hover any button for its name and shortcut.
 
 Menu bar icon and Dock menu: Annotate screen, Whiteboard, Cursor highlight, Spotlight, Zoom (each flips to "Turn off …" when on), Clear, Show or hide toolbar, Settings, Quit.

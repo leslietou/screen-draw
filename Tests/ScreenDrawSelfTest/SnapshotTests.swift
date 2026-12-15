@@ -26,6 +26,9 @@ func snapshotSuite() {
         snapshot(DrawingSettingsView(store: store), size: CGSize(width: 620, height: 700), to: "/tmp/sd-drawing.png")
         snapshot(HaloSettingsView(store: store), size: CGSize(width: 620, height: 760), to: "/tmp/sd-halo.png")
         snapshot(ShortcutsSettingsView(store: store), size: CGSize(width: 620, height: 900), to: "/tmp/sd-shortcuts.png")
+        snapshot(ExtrasSettingsView(store: store), size: CGSize(width: 620, height: 900), to: "/tmp/sd-extras.png")
+        snapshot(ToolbarView(model: ToolbarModel(), store: store, state: AppState.shared).background(Color(white: 0.15)),
+                 size: CGSize(width: 1100, height: 50), dark: true, to: "/tmp/sd-toolbar.png")
         check(FileManager.default.fileExists(atPath: "/tmp/sd-general.png"))
     }
 }

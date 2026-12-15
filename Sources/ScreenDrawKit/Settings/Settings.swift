@@ -24,6 +24,31 @@ public struct GeneralSettings: Codable, Equatable {
     public var showToolIndicator = true
     public var showToasts = true
     public init() {}
+
+    /// The key that swaps drawing and clicking. Never "none": interactive mode would leave no way to draw.
+    public var switchKey: SwitchKey {
+        get { fnEnabled && capsLockToggle ? .both : capsLockToggle ? .capsLock : .fn }
+        set { fnEnabled = newValue != .capsLock; capsLockToggle = newValue != .fn }
+    }
+}
+
+public enum SwitchKey: String, CaseIterable {
+    case fn, capsLock, both
+    public var title: String {
+        switch self {
+        case .fn: return "Hold Fn"
+        case .capsLock: return "Caps Lock"
+        case .both: return "Either one"
+        }
+    }
+    /// What you do to swap: "hold Fn", "turn on Caps Lock".
+    public var action: String {
+        switch self {
+        case .fn: return "hold Fn"
+        case .capsLock: return "turn on Caps Lock"
+        case .both: return "hold Fn or turn on Caps Lock"
+        }
+    }
 }
 
 public enum FadeDefaults {
@@ -191,6 +216,13 @@ public struct Settings: Codable, Equatable {
 
     /// Decodes saved data on top of the defaults, so missing or unknown fields never lose settings.
     public static func decode(_ data: Data) -> Settings {
+        var s = decodeRaw(data)
+        // Older builds let both switch keys be off, which stranded interactive mode.
+        if !s.general.fnEnabled && !s.general.capsLockToggle { s.general.fnEnabled = true }
+        return s
+    }
+
+    static func decodeRaw(_ data: Data) -> Settings {
         guard let saved = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let defaultsData = try? JSONEncoder().encode(Settings()),
               let defaults = try? JSONSerialization.jsonObject(with: defaultsData) as? [String: Any]

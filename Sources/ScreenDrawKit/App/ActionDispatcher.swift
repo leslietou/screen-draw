@@ -115,7 +115,8 @@ public final class AppController {
             stopAnnotation()
         case .interactive:
             settings.general.interactiveMode.toggle()
-            toast(settings.general.interactiveMode ? "Interactive mode: hold Fn to draw" : "Draw mode: hold Fn to click through")
+            let how = settings.general.switchKey.action
+            toast(settings.general.interactiveMode ? "Interactive mode: \(how) to draw" : "Draw mode: \(how) to click through")
             updateInputMode()
         case .halo:
             settings.halo.enabled.toggle()
