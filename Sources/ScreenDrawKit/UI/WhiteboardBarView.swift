@@ -30,7 +30,7 @@ struct WhiteboardBarView: View {
                 }
             } label: { BarIcon(symbol: "square.dashed.inset.filled") }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("Shape fill: \(ex.boardFill.title)")
+                .tip("Shape fill: \(ex.boardFill.title)")
             ToolButton(symbol: ex.sketch ? "hand.draw" : "square",
                        label: ex.sketch ? "Hand-drawn look. Switch to clean" : "Clean look. Switch to hand-drawn",
                        selected: false) { store.settings.extras.sketch.toggle() }
@@ -47,7 +47,7 @@ struct WhiteboardBarView: View {
                 Button("Distribute vertically") { editor?.distribute(horizontal: false) }
             } label: { BarIcon(symbol: "align.horizontal.left") }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("Align and distribute")
+                .tip("Align and distribute")
             ToolButton(symbol: "square.on.square", label: "Group (⌘G)", selected: false) { editor?.group() }
             ToolButton(symbol: "square.on.square.dashed", label: "Ungroup (⇧⌘G)", selected: false) { editor?.ungroup() }
             Spacer().frame(width: 14)
@@ -56,7 +56,7 @@ struct WhiteboardBarView: View {
                 Button("Export as SVG…") { BoardExporter.export(svg: true) }
             } label: { BarIcon(symbol: "square.and.arrow.up") }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("Export board")
+                .tip("Export board")
         }
     }
 }

@@ -257,7 +257,10 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
 
     private func follow(_ p: NSPoint) {
         guard state.zoomOn else { return }
-        if !window.frame.contains(p), let s = NSScreen.screens.first(where: { NSMouseInRect(p, $0.frame, false) }) {
+        // Compare by display, not by frame: on the edge between two screens a point can sit
+        // "inside" one screen yet "outside" the window fitted to it, which looped forever.
+        if let s = NSScreen.screens.first(where: { NSMouseInRect(p, $0.frame, false) }),
+           OverlayManager.displayID(s) != displayID {
             restart(on: s)
             return
         }

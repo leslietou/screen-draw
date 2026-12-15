@@ -69,7 +69,7 @@ struct ToolbarView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Color \(i + 1)\(key([Action.color1, .color2, .color3, .color4, .color5][i]))")
+                .tip("Color \(i + 1)\(key([Action.color1, .color2, .color3, .color4, .color5][i]))")
                 .accessibilityLabel("Color \(i + 1)")
             }
             Button { perform(.gradient) } label: {
@@ -82,7 +82,7 @@ struct ToolbarView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Random gradient" + key(.gradient))
+            .tip("Random gradient" + key(.gradient))
             .accessibilityLabel("Random gradient")
             Spacer().frame(width: 14)
             ToolButton(symbol: "minus", label: "Thinner" + key(.thinner), selected: false, hint: hint(.thinner)) { perform(.thinner) }
@@ -123,7 +123,7 @@ struct ToolButton: View {
     @State private var hover = false
 
     var body: some View {
-        Button(action: action) {
+        Button(action: { Tooltip.shared.dismiss(); action() }) {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .medium))
                 .frame(width: 30, height: 30)
@@ -137,7 +137,7 @@ struct ToolButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .help(label)
+        .tip(label)
         .accessibilityLabel(label)
     }
 }
