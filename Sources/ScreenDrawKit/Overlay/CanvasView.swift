@@ -166,7 +166,16 @@ public final class CanvasView: NSView {
 
     public override func scrollWheel(with event: NSEvent) {
         if textEditor.isEditing { textEditor.scroll(event) }
+        else if zoom != nil { Self.zoomScroll?(event) }
     }
+
+    public override func magnify(with event: NSEvent) {
+        if zoom != nil { Self.zoomMagnify?(event) }
+    }
+
+    /// While the whole screen is zoomed, scroll and pinch on the canvas move or zoom the view.
+    static var zoomScroll: ((NSEvent) -> Void)?
+    static var zoomMagnify: ((NSEvent) -> Void)?
 
     public override func flagsChanged(with event: NSEvent) {
         AppController.shared.modifiers.update(event.modifierFlags)

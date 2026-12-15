@@ -178,6 +178,24 @@ func zoomSpotlightSuite() {
         check(ZoomMath.step(2, up: true) == 3 && ZoomMath.step(2, up: false) == 1.5 && ZoomMath.step(8, up: true) == 8)
     }
 
+    run("whole-screen zoom: zoom toward the pointer, then pan, never off screen") {
+        let screen = CGSize(width: 1000, height: 800)
+        let o = ZoomMath.fullSource(pointer: CGPoint(x: 600, y: 300), screen: screen, level: 2).origin
+        // Zooming from 2x to 4x keeps the spot under the pointer in place.
+        let p = CGPoint(x: 600, y: 300)
+        let o4 = ZoomMath.rezoom(o, level: 2, to: 4, about: p, screen: screen)
+        let before = CGPoint(x: o.x + p.x / 2, y: o.y + p.y / 2), after = CGPoint(x: o4.x + p.x / 4, y: o4.y + p.y / 4)
+        check(abs(before.x - after.x) < 0.001 && abs(before.y - after.y) < 0.001, "spot stays under pointer")
+        // Dragging the picture right shows more of the left side.
+        let moved = ZoomMath.pan(o4, by: CGVector(dx: 100, dy: 0), level: 4, screen: screen)
+        check(abs(moved.x - (o4.x - 25)) < 0.001 && moved.y == o4.y)
+        // Panning or zooming can't leave the screen.
+        let far = ZoomMath.pan(o4, by: CGVector(dx: -99999, dy: 99999), level: 4, screen: screen)
+        check(far.x == 750 && far.y == 0, "clamped at \(far)")
+        let corner = ZoomMath.rezoom(.zero, level: 2, to: 1.5, about: CGPoint(x: 1000, y: 800), screen: screen)
+        check(corner.x >= 0 && corner.y >= 0 && corner.x <= 1000 - 1000 / 1.5 + 0.001)
+    }
+
     run("zoom crop shows the right part of the image") {
         // Top half red, bottom half blue. Crop the top half the way the zoom window does.
         let w = 40, hgt = 40

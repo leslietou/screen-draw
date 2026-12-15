@@ -103,7 +103,11 @@ On the board, Esc first clears the selection. Press it again to leave.
 ## Spotlight, zoom and screenshots
 
 - **Spotlight (⌥⇧S)** dims everything except a circle, rounded rectangle or squircle around the pointer. Set the size and dim in Settings > More tools.
-- **Zoom (⌥⇧Z)** shows a magnifier that follows the pointer, or zooms the whole screen. You can keep drawing while the whole screen is zoomed: marks grow with it and land under the pen. Set the level, view size, shape, border and dim in Settings > More tools.
+- **Zoom (⌥⇧Z)** shows a magnifier that follows the pointer, or zooms the whole screen.
+  - Whole screen starts at the pointer and stays put. Pinch or ⌘ + scroll to zoom toward the pointer. Scroll, or drag with the mouse, to move around.
+  - Esc exits, and so does zooming all the way out. ⌥⇧Z works too. A label at the top shows the level and "Esc to exit" for a moment.
+  - You can keep drawing while zoomed: marks grow with it and land under the pen. While a drawing tool is on, dragging draws; scroll still moves around.
+  - Set the level, view size, shape, border and dim in Settings > More tools.
 - **Screenshots**: S while drawing saves the display, drawings included, to a folder you pick once. The copy shortcut puts it on the clipboard instead. The toolbar and cursor highlight are left out.
 
 ## Modes

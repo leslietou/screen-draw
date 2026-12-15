@@ -15,6 +15,8 @@ public final class HotKeyCenter {
     private var nextID: UInt32 = 1
     private var suspended = false
     private var lastMap: [(Action, KeyCombo)] = []
+    /// Short-lived keys, like Esc while zoomed. Kept apart from the user's shortcuts.
+    private var temporary: [UInt32: (ref: EventHotKeyRef, handler: () -> Void)] = [:]
 
     private init() {}
 
@@ -58,7 +60,24 @@ public final class HotKeyCenter {
         refs.removeAll()
     }
 
+    /// Claims a key only until removeTemporary. Returns nil if the system refused it.
+    public func addTemporary(keyCode: UInt32, modifiers: UInt32, handler: @escaping () -> Void) -> UInt32? {
+        let id = nextID
+        nextID &+= 1
+        var ref: EventHotKeyRef?
+        let hkID = EventHotKeyID(signature: OSType(0x5344_5257), id: id)
+        guard RegisterEventHotKey(keyCode, modifiers, hkID, GetApplicationEventTarget(), 0, &ref) == noErr, let ref else { return nil }
+        temporary[id] = (ref, handler)
+        return id
+    }
+
+    public func removeTemporary(_ id: UInt32) {
+        guard let t = temporary.removeValue(forKey: id) else { return }
+        UnregisterEventHotKey(t.ref)
+    }
+
     fileprivate func fire(_ id: UInt32) {
+        if let t = temporary[id] { t.handler(); return }
         guard let entry = refs[id] else { return }
         onAction?(entry.action)
     }

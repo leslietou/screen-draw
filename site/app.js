@@ -681,7 +681,7 @@
         state.lens = easeOut(seg(t, 0.3, 0.45));
         tour([[370, 592], [380, 482], [420, 372], [330, 190]], seg(t, 0.35, 0.95));
       } },
-    { say: "Or zoom the whole screen: pick <b>Whole screen</b> in Settings.\nKeep drawing while zoomed. Marks land under your pen.", dur: 4200,
+    { say: "Or zoom the whole screen: pick <b>Whole screen</b> in Settings.\nPinch or <kbd>⌘</kbd> + scroll to zoom. Drag or scroll to move around.", aside: "Keep drawing while zoomed. <kbd>Esc</kbd> exits.", dur: 4200,
       keys: [[0.02, K("option", "shift", "z")], [0.12, K("option", "shift", "z")], [0.42, K("option", "shift", "d")], [0.5, []]],
       run(t) {
         slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);

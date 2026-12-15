@@ -1,5 +1,6 @@
 @preconcurrency import IOSurface
 import AppKit
+import Carbon.HIToolbox
 import QuartzCore
 @preconcurrency import ScreenCaptureKit
 
@@ -18,6 +19,24 @@ public enum ZoomMath {
         let l = max(level, 1)
         let px = min(max(p.x, 0), screen.width), py = min(max(p.y, 0), screen.height)
         return CGRect(x: px * (1 - 1 / l), y: py * (1 - 1 / l), width: screen.width / l, height: screen.height / l)
+    }
+
+    /// Keeps a whole-screen view inside the screen.
+    public static func clamp(_ o: CGPoint, screen: CGSize, level: CGFloat) -> CGPoint {
+        let l = max(level, 1)
+        return CGPoint(x: min(max(o.x, 0), screen.width - screen.width / l),
+                       y: min(max(o.y, 0), screen.height - screen.height / l))
+    }
+
+    /// Changes the level while the spot under the pointer stays under the pointer.
+    public static func rezoom(_ o: CGPoint, level: CGFloat, to new: CGFloat, about p: CGPoint, screen: CGSize) -> CGPoint {
+        let m = CGPoint(x: o.x + p.x / level, y: o.y + p.y / level)
+        return clamp(CGPoint(x: m.x - p.x / new, y: m.y - p.y / new), screen: screen, level: new)
+    }
+
+    /// Moves the view as if the picture were dragged by d screen points.
+    public static func pan(_ o: CGPoint, by d: CGVector, level: CGFloat, screen: CGSize) -> CGPoint {
+        clamp(CGPoint(x: o.x - d.dx / level, y: o.y - d.dy / level), screen: screen, level: level)
     }
 
     /// Converts a top-left source rect into a contentsRect for the zoom window's flipped layers (unit space, top-left).
@@ -55,7 +74,7 @@ final class ZoomWindow: NSPanel {
         isReleasedWhenClosed = false
         animationBehavior = .none
         sharingType = .none
-        let v = NSView(frame: CGRect(origin: .zero, size: frame.size))
+        let v = ZoomInputView(frame: CGRect(origin: .zero, size: frame.size))
         v.wantsLayer = true
         root.isGeometryFlipped = true
         root.frame = v.bounds
@@ -72,6 +91,20 @@ final class ZoomWindow: NSPanel {
     }
 
     func local(_ p: NSPoint) -> CGPoint { CGPoint(x: p.x - frame.minX, y: frame.maxY - p.y) }
+}
+
+/// Takes the trackpad and mouse while the whole screen is zoomed: scroll or drag to move around,
+/// ⌘-scroll or pinch to zoom. Clicks into apps can't land right while zoomed, so nothing is lost.
+final class ZoomInputView: NSView {
+    var onScroll: ((NSEvent) -> Void)?
+    var onMagnify: ((NSEvent) -> Void)?
+    var onDrag: ((NSEvent) -> Void)?
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func scrollWheel(with event: NSEvent) { onScroll?(event) }
+    override func magnify(with event: NSEvent) { onMagnify?(event) }
+    override func mouseDown(with event: NSEvent) { NSCursor.closedHand.push() }
+    override func mouseDragged(with event: NSEvent) { onDrag?(event) }
+    override func mouseUp(with event: NSEvent) { NSCursor.pop() }
 }
 
 /// Magnifier that follows the pointer, or zooms the whole screen.
@@ -97,7 +130,120 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         image.magnificationFilter = .linear
         border.fillColor = nil
         lens.addSublayer(image)
-        for l in [dim, lens, border] { window.root.addSublayer(l) }
+        for l in [dim, lens, border, badge] { window.root.addSublayer(l) }
+        badge.backgroundColor = NSColor(white: 0.1, alpha: 0.85).cgColor
+        badge.cornerRadius = 14
+        badge.isHidden = true
+        badgeText.fontSize = 13
+        badgeText.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
+        badgeText.foregroundColor = NSColor.white.cgColor
+        badgeText.alignmentMode = .center
+        badge.addSublayer(badgeText)
+        if let v = window.contentView as? ZoomInputView {
+            v.onScroll = { [weak self] e in self?.scroll(e) }
+            v.onMagnify = { [weak self] e in self?.magnify(e) }
+            v.onDrag = { [weak self] e in self?.pan(CGVector(dx: e.deltaX, dy: e.deltaY)) }
+        }
+        CanvasView.zoomScroll = { [weak self] e in self?.scroll(e) }
+        CanvasView.zoomMagnify = { [weak self] e in self?.magnify(e) }
+    }
+
+    // MARK: whole-screen zoom controls
+
+    private let badge = CALayer()
+    private let badgeText = CATextLayer()
+    private var escKey: UInt32?
+    private var fullLevel: CGFloat = 2
+    var fullScreenActive: Bool { state.zoomOn && capturedMode == .fullScreen }
+
+    /// Plain scroll moves around; ⌘-scroll zooms toward the pointer.
+    func scroll(_ e: NSEvent) {
+        guard fullScreenActive else { return }
+        if e.modifierFlags.contains(.command) {
+            let dy = e.hasPreciseScrollingDeltas ? e.scrollingDeltaY : e.scrollingDeltaY * 6
+            zoom(by: exp(dy * 0.012), at: NSEvent.mouseLocation)
+        } else {
+            let k: CGFloat = e.hasPreciseScrollingDeltas ? 1 : 12
+            pan(CGVector(dx: e.scrollingDeltaX * k, dy: e.scrollingDeltaY * k))
+        }
+    }
+
+    func magnify(_ e: NSEvent) {
+        guard fullScreenActive else { return }
+        zoom(by: 1 + e.magnification, at: NSEvent.mouseLocation)
+    }
+
+    private func pan(_ d: CGVector) {
+        guard fullScreenActive, let o = fullOrigin else { return }
+        fullOrigin = ZoomMath.pan(o, by: d, level: fullLevel, screen: window.frame.size)
+        applyFull()
+    }
+
+    private func zoom(by factor: CGFloat, at p: NSPoint) {
+        guard fullScreenActive, let o = fullOrigin else { return }
+        let new = min(max(fullLevel * factor, 1), 8)
+        // Zooming all the way back out ends zoom.
+        if new < 1.05 { stop(); return }
+        fullOrigin = ZoomMath.rezoom(o, level: fullLevel, to: new, about: window.local(p), screen: window.frame.size)
+        fullLevel = new
+        applyFull()
+    }
+
+    private func startFull(at p: NSPoint) {
+        fullLevel = CGFloat(store.settings.extras.zoomLevel)
+        let size = window.frame.size
+        fullOrigin = ZoomMath.fullSource(pointer: window.local(p), screen: size, level: fullLevel).origin
+        Motion.instant {
+            lens.frame = CGRect(origin: .zero, size: size)
+            lens.cornerRadius = 0
+            lens.mask = nil
+            image.frame = lens.bounds
+            border.path = nil
+            dim.path = nil
+        }
+        window.ignoresMouseEvents = false
+        if escKey == nil {
+            escKey = HotKeyCenter.shared.addTemporary(keyCode: UInt32(kVK_Escape), modifiers: 0) { [weak self] in self?.stop() }
+        }
+        applyFull()
+    }
+
+    private func endFull() {
+        if let k = escKey { HotKeyCenter.shared.removeTemporary(k); escKey = nil }
+        window.ignoresMouseEvents = true
+        Motion.instant { badge.isHidden = true }
+        badgeHide?.cancel(); badgeLevel = 0
+        // Remember the level you ended on for next time.
+        if capturedMode == .fullScreen, fullLevel >= 1.5 { store.settings.extras.zoomLevel = Double((fullLevel * 2).rounded() / 2) }
+    }
+
+    private var badgeHide: DispatchWorkItem?
+    private var badgeLevel: CGFloat = 0
+
+    private func updateBadge() {
+        // Pans don't change the level, so they don't bring the label back.
+        let shown = (fullLevel * 10).rounded()
+        guard shown != badgeLevel else { return }
+        badgeLevel = shown
+        badgeHide?.cancel()
+        let hide = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            CATransaction.begin(); CATransaction.setAnimationDuration(0.4)
+            self.badge.opacity = 0
+            CATransaction.commit()
+        }
+        badgeHide = hide
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: hide)
+        badge.opacity = 1
+        let text = "Zoom \(ZoomMath.text(Double((fullLevel * 10).rounded() / 10)))  ·  Esc to exit"
+        let w: CGFloat = CGFloat(text.count) * 7.6 + 28
+        Motion.instant {
+            badge.isHidden = false
+            badge.frame = CGRect(x: (window.frame.width - w) / 2, y: 44, width: w, height: 28)
+            badgeText.frame = CGRect(x: 0, y: 6, width: w, height: 18)
+            badgeText.string = text
+            badgeText.contentsScale = window.backingScaleFactor
+        }
     }
 
     func install() {
@@ -109,6 +255,10 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     func changeLevel(up: Bool) {
+        if fullScreenActive {
+            zoom(by: CGFloat(ZoomMath.step(Double(fullLevel), up: up)) / fullLevel, at: NSEvent.mouseLocation)
+            return
+        }
         store.settings.extras.zoomLevel = ZoomMath.step(store.settings.extras.zoomLevel, up: up)
         AppController.shared.toast("Zoom \(ZoomMath.text(store.settings.extras.zoomLevel))")
         if !state.zoomOn { toggle() } else { follow(NSEvent.mouseLocation) }
@@ -129,41 +279,21 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         restart(on: screen ?? OverlayManager.screenUnderPointer() ?? NSScreen.main)
     }
 
-    // Whole-screen view position. It eases toward the pointer, and holds still while you draw.
+    // Whole-screen view position, top-left. It stays put until you scroll or drag.
     private var fullOrigin: CGPoint?
-    private var fullTarget: CGPoint = .zero
-    private var easeTimer: Timer?
-
-    private var drawingNow: Bool {
-        state.catchingMouse && (NSEvent.pressedMouseButtons & 1) != 0
-    }
 
     private func applyFull() {
         guard let o = fullOrigin else { return }
         let size = window.frame.size
-        let level = CGFloat(store.settings.extras.zoomLevel)
+        let level = fullLevel
         let src = CGRect(origin: o, size: CGSize(width: size.width / level, height: size.height / level))
         Motion.instant { image.contentsRect = ZoomMath.contentsRect(src, screen: size) }
         if let id = displayID { AppController.shared.overlay.windows[id]?.canvas.setZoom(origin: o, level: level) }
-    }
-
-    private func easeStep() {
-        guard var o = fullOrigin else { easeTimer?.invalidate(); easeTimer = nil; return }
-        if drawingNow { return }
-        let dx = fullTarget.x - o.x, dy = fullTarget.y - o.y
-        if abs(dx) < 0.5 && abs(dy) < 0.5 {
-            o = fullTarget
-            easeTimer?.invalidate(); easeTimer = nil
-        } else {
-            o.x += dx * 0.35; o.y += dy * 0.35
-        }
-        fullOrigin = o
-        applyFull()
+        updateBadge()
     }
 
     private func clearCanvasZoom() {
         fullOrigin = nil
-        easeTimer?.invalidate(); easeTimer = nil
         AppController.shared.overlay.windows.values.forEach { $0.canvas.clearZoom() }
     }
 
@@ -174,6 +304,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     func stop() {
+        endFull()
         state.zoomOn = false
         stream?.stopCapture { _ in }
         stream = nil
@@ -188,7 +319,14 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     /// Settings changed while zooming.
     func apply() {
         guard state.zoomOn else { return }
-        if capturedMode != nil, capturedMode != store.settings.extras.zoomMode { restartForMode() } else { follow(NSEvent.mouseLocation) }
+        if capturedMode != nil, capturedMode != store.settings.extras.zoomMode { restartForMode() }
+        else if fullScreenActive {
+            let want = CGFloat(store.settings.extras.zoomLevel)
+            if abs(want - fullLevel) > 0.25 {
+                let c = NSPoint(x: window.frame.midX, y: window.frame.midY)
+                zoom(by: want / fullLevel, at: c)
+            }
+        } else { follow(NSEvent.mouseLocation) }
     }
 
     private func restart(on screen: NSScreen?) {
@@ -196,6 +334,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         let id = OverlayManager.displayID(screen)
         stream?.stopCapture { _ in }
         stream = nil
+        endFull()
         clearCanvasZoom()
         displayID = id
         let mode = store.settings.extras.zoomMode
@@ -204,7 +343,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         window.fit(screen)
         Motion.instant { image.contents = nil }
         window.orderFrontRegardless()
-        follow(NSEvent.mouseLocation)
+        if mode == .fullScreen { startFull(at: NSEvent.mouseLocation) } else { follow(NSEvent.mouseLocation) }
         starting = true
         var skip: Set<CGWindowID> = [CGWindowID(window.windowNumber)]
         skip.insert(CGWindowID(AppController.shared.effects.window.windowNumber))
@@ -256,7 +395,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     private func follow(_ p: NSPoint) {
-        guard state.zoomOn else { return }
+        guard state.zoomOn, capturedMode != .fullScreen else { return }
         // Compare by display, not by frame: on the edge between two screens a point can sit
         // "inside" one screen yet "outside" the window fitted to it, which looped forever.
         if let s = NSScreen.screens.first(where: { NSMouseInRect(p, $0.frame, false) }),
@@ -269,25 +408,6 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         let local = window.local(p)
         let level = CGFloat(ex.zoomLevel)
         Motion.instant {
-            if ex.zoomMode == .fullScreen {
-                let src = ZoomMath.fullSource(pointer: local, screen: size, level: level)
-                lens.frame = CGRect(origin: .zero, size: size)
-                lens.cornerRadius = 0
-                lens.mask = nil
-                image.frame = lens.bounds
-                border.path = nil
-                dim.path = nil
-                // Hold the view still mid-stroke so the mark doesn't slide away from the pen.
-                if !drawingNow { fullTarget = src.origin }
-                if fullOrigin == nil { fullOrigin = fullTarget }
-                applyFull()
-                if easeTimer == nil {
-                    easeTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
-                        MainActor.assumeIsolated { self?.easeStep() }
-                    }
-                }
-                return
-            }
             let v = CGFloat(ex.zoomSize)
             let frame = CGRect(x: local.x - v / 2, y: local.y - v / 2, width: v, height: v)
             let shape = ex.zoomShape == .circle
