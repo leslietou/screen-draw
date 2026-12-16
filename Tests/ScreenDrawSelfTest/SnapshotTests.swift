@@ -31,6 +31,7 @@ func snapshotSuite() {
                  size: CGSize(width: 1250, height: 50), dark: true, to: "/tmp/sd-toolbar.png")
         snapshot(WhiteboardBarView(store: store).padding(6).background(Color(white: 0.15)),
                  size: CGSize(width: 620, height: 46), dark: true, to: "/tmp/sd-boardbar.png")
+        snapshot(PermissionCardView(granted: false).padding(20), size: CGSize(width: 400, height: 160), to: "/tmp/sd-permission.png")
         snapshot(VStack(alignment: .leading, spacing: 8) {
             TooltipLabel(text: "Pen (P)")
             TooltipLabel(text: "Clear (⌘⌫ or X)")

@@ -21,7 +21,7 @@ swift run ScreenDrawSelfTest
 ## Permissions
 
 Annotation, the cursor highlight, the whiteboard and spotlight need no permission.
-Zoom and screenshots need Screen Recording. Screen Draw asks the first time you use one of them.
+Zoom and screenshots need Screen Recording. The first time you use one, Screen Draw opens the Screen Recording page in System Settings and shows a card with its icon: drag the icon into the list, turn it on, then click Reopen Screen Draw on the card.
 
 If holding Fn opens the emoji picker, open System Settings > Keyboard and set "Press 🌐 key to" to "Do Nothing".
 
