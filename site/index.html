@@ -76,6 +76,11 @@
         <a class="btn btn-primary" href="https://github.com/leslietou/screen-draw/releases/latest/download/ScreenDraw.zip">Download for Mac</a>
         <a class="btn btn-quiet" href="https://github.com/leslietou/screen-draw">View on GitHub</a>
       </div>
+      <div class="cmd">
+        <span class="cmd-label">Or in Terminal</span>
+        <code id="install-cmd">curl -fsSL https://screendraw.crispyapps.studio/install.sh | bash</code>
+        <button class="btn btn-quiet copy" type="button" data-copy="install-cmd">Copy</button>
+      </div>
     </div>
     <div class="get-cols">
       <div class="get-col">
@@ -93,7 +98,7 @@
         <p class="get-note">Paste this into Claude Code, Codex or any agent that can run commands on your Mac.</p>
         <div class="prompt">
           <pre id="agent-prompt">Install Screen Draw on my Mac from https://github.com/leslietou/screen-draw. Put the latest release in /Applications and clear its download quarantine so it opens (it isn't notarized by Apple yet). Then open it and show me how to start drawing.</pre>
-          <button class="btn btn-quiet copy" id="copy-prompt" type="button">Copy</button>
+          <button class="btn btn-quiet copy" type="button" data-copy="agent-prompt">Copy</button>
         </div>
       </div>
     </div>

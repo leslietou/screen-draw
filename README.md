@@ -26,6 +26,12 @@ Native macOS app (Swift, AppKit and SwiftUI). macOS 13 or later, on Apple silico
 4. Open System Settings > Privacy & Security, scroll down and click Open Anyway.
 5. Press ⌥⇧D to start drawing.
 
+Or install from Terminal in one line. This downloads the latest version into Applications, clears macOS's download block and opens it ([see the script](site/install.sh)):
+
+```bash
+curl -fsSL https://screendraw.crispyapps.studio/install.sh | bash
+```
+
 ## Build from source
 
 ```bash

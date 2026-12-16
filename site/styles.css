@@ -418,7 +418,7 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
   max-width: 1280px;
   margin: 0 auto;
 }
-.get-head { max-width: 640px; }
+.get-head > p { max-width: 640px; }
 .get-head h2 {
   font-size: clamp(48px, 7vw, 104px);
   line-height: 0.95;
@@ -441,6 +441,19 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
 .btn-primary:hover { background: #fff; }
 .btn-quiet { background: transparent; color: var(--fg); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset; }
 .btn-quiet:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset; }
+.cmd {
+  margin-top: 20px;
+  display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap;
+  max-width: 100%;
+}
+.cmd-label { flex-basis: 100%; color: var(--fg-2); font-size: 16px; }
+.cmd code {
+  padding: 10px 14px; border-radius: 10px;
+  background: var(--night-2); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 14px; color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.cmd .copy { min-height: 40px; min-width: 88px; padding: 0 18px; font-size: 15px; }
 .get-cols {
   margin-top: 64px;
   display: grid;
