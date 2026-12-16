@@ -99,7 +99,7 @@ Pressing ⌥⇧D with the pointer on another display moves drawing to that displ
 | ⌘C, ⌘V, ⌘X, ⌘A | Copy, paste, cut, select all marks |
 | Delete | Delete selected marks |
 
-Single keys are customizable in Settings > Shortcuts. The ⌘ keys, Delete and Esc are fixed. The box, diamond, arrow, line, pen, text and eraser keys are single letters; X also picks the pen and O the circle, unless you assign them to something else.
+Single keys are customizable in Settings > Shortcuts. The ⌘ keys, Delete and Esc are fixed. X also picks the pen and O the circle, unless you assign them to something else.
 
 Modifiers while drawing:
 

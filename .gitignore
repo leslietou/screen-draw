@@ -3,3 +3,7 @@ build/
 .swiftpm/
 *.xcodeproj
 .DS_Store
+
+# Local planning notes, not published
+PLAN.md
+SPEC.md

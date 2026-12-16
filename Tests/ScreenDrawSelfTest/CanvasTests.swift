@@ -184,7 +184,7 @@ func canvasSuite() {
         check(h.doc.marks.count == count)
     }
 
-    run("X and O pick pen and circle") {
+    run("X and O also pick pen and circle") {
         let count = h.doc.marks.count
         h.key(kVK_ANSI_O, "o")
         check(SettingsStore.shared.settings.drawing.tool == .ellipse)
