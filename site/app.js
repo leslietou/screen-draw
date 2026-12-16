@@ -1383,3 +1383,16 @@
     brand.classList.toggle("docked", !e.isIntersecting && e.boundingClientRect.top < 0);
   }).observe(hero);
 })();
+
+// Copy the agent prompt.
+(function copyPrompt() {
+  const btn = document.getElementById("copy-prompt");
+  const text = document.getElementById("agent-prompt");
+  if (!btn || !text) return;
+  btn.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(text.textContent); }
+    catch { const r = document.createRange(); r.selectNodeContents(text); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); }
+    btn.textContent = "Copied";
+    clearTimeout(btn._t); btn._t = setTimeout(() => (btn.textContent = "Copy"), 1600);
+  });
+})();

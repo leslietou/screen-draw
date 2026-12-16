@@ -68,11 +68,46 @@
     </div>
   </section>
 
+  <section class="get" id="get" aria-labelledby="get-title">
+    <div class="get-head">
+      <h2 id="get-title">Get <em>it</em>.</h2>
+      <p>Free and open source. For macOS 13 or later, on Apple silicon and Intel.</p>
+      <div class="get-actions">
+        <a class="btn btn-primary" href="https://github.com/leslietou/screen-draw/releases/latest/download/ScreenDraw.zip">Download for Mac</a>
+        <a class="btn btn-quiet" href="https://github.com/leslietou/screen-draw">View on GitHub</a>
+      </div>
+    </div>
+    <div class="get-cols">
+      <div class="get-col">
+        <h3>The first time you open it</h3>
+        <ol class="get-steps">
+          <li>Unzip it and drag <b>ScreenDraw</b> into Applications.</li>
+          <li>Open it. macOS says it can't check the app. Click <b>Done</b>.</li>
+          <li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>. Scroll down and click <b>Open Anyway</b>.</li>
+          <li>Press <kbd>⌥⇧D</kbd> to start drawing.</li>
+        </ol>
+        <p class="get-note">macOS asks because Screen Draw isn't from the App Store. You do this once for each version you download.</p>
+      </div>
+      <div class="get-col">
+        <h3>Or hand it to your AI agent</h3>
+        <p class="get-note">Paste this into Claude Code, Codex or any agent that can run commands on your Mac.</p>
+        <div class="prompt">
+          <pre id="agent-prompt">Install the Screen Draw Mac app for me from https://github.com/leslietou/screen-draw
+1. Download https://github.com/leslietou/screen-draw/releases/latest/download/ScreenDraw.zip and unzip it.
+2. Quit Screen Draw if it's running, then move ScreenDraw.app into /Applications, replacing any older copy.
+3. The app isn't notarized by Apple, so clear the download quarantine: xattr -dr com.apple.quarantine /Applications/ScreenDraw.app
+4. Open it. Tell me to press Option-Shift-D to start drawing, and help me allow Screen Recording in System Settings if zoom or screenshots ask for it.</pre>
+          <button class="btn btn-quiet copy" id="copy-prompt" type="button">Copy</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <footer class="footer" id="footer">
     <img class="footer-icon" src="img/logo.png" alt="" width="96" height="96">
     <p class="wordmark">Screen Draw<svg class="wordmark-line" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path id="wm-path" pathLength="1" d="M10 38 C 180 18, 330 50, 520 30 S 860 18, 990 34"/></svg></p>
     <p class="signoff">Made for people who explain things on screen.</p>
-    <p class="fine">For Mac. macOS 13 or later. Nothing you draw leaves your computer.</p>
+    <p class="fine">For Mac. macOS 13 or later. Nothing you draw leaves your computer. <a href="https://github.com/leslietou/screen-draw">Source on GitHub</a>.</p>
     <a class="top" href="#">Back to the top</a>
   </footer>
 

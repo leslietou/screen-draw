@@ -2,9 +2,17 @@
 
 Draw on top of anything on your Mac. Built for recording Looms: instant, out of the way, no tweaking.
 
-Native macOS app (Swift, AppKit and SwiftUI). macOS 13 or later. Apple Silicon.
+Native macOS app (Swift, AppKit and SwiftUI). macOS 13 or later, on Apple silicon and Intel. Free and open source under the MIT license.
 
-## Run it
+## Install
+
+1. Download [ScreenDraw.zip](https://github.com/leslietou/screen-draw/releases/latest/download/ScreenDraw.zip) and unzip it.
+2. Drag ScreenDraw into Applications and open it.
+3. macOS says it can't check the app, because Screen Draw isn't notarized by Apple yet. Click Done.
+4. Open System Settings > Privacy & Security, scroll down and click Open Anyway.
+5. Press ⌥⇧D to start drawing.
+
+## Build from source
 
 ```bash
 ./run.sh

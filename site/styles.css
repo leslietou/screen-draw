@@ -310,7 +310,7 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
   letter-spacing: -0.015em;
   font-weight: 600;
 }
-.say kbd, .aside kbd, .pg-head kbd {
+.say kbd, .aside kbd, .pg-head kbd, .get kbd {
   font-family: var(--sans);
   font-size: 0.78em;
   font-weight: 600;
@@ -412,6 +412,66 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
 .pg-color[aria-pressed="true"] .dot { box-shadow: 0 0 0 2px rgba(28, 28, 34, 1), 0 0 0 4px #fff; }
 #pg-clear .k { right: 3px; }
 
+/* ---------- get it ---------- */
+.get {
+  padding: 96px clamp(24px, 4vw, 72px) 120px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.get-head { max-width: 640px; }
+.get-head h2 {
+  font-size: clamp(48px, 7vw, 104px);
+  line-height: 0.95;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+.get-head h2 em { font-family: var(--serif); font-weight: 400; letter-spacing: -0.02em; }
+.get-head > p { margin-top: 20px; color: var(--fg-2); font-size: 20px; }
+.get-actions { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 0 22px;
+  border: 0; border-radius: 999px;
+  font: inherit; font-size: 16px; font-weight: 600; text-decoration: none;
+  cursor: pointer;
+  transition: transform 140ms var(--ease), background-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--fg); color: var(--bg); }
+.btn-primary:hover { background: #fff; }
+.btn-quiet { background: transparent; color: var(--fg); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset; }
+.btn-quiet:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset; }
+.get-cols {
+  margin-top: 80px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px 72px;
+}
+.get-col h3 { font-size: 22px; font-weight: 650; letter-spacing: -0.015em; }
+.get-steps { margin-top: 20px; padding-left: 1.4em; display: grid; gap: 12px; }
+.get-steps li { padding-left: 4px; }
+.get-steps li::marker { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.get-steps b { font-weight: 600; }
+.get-note { margin-top: 16px; color: var(--fg-2); font-size: 16px; max-width: 46ch; }
+.get-col h3 + .get-note { margin-top: 12px; }
+.prompt {
+  position: relative;
+  margin-top: 20px;
+  border-radius: 14px;
+  background: var(--night-2);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+}
+.prompt pre {
+  margin: 0;
+  padding: 64px 20px 20px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13.5px; line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.prompt .copy { position: absolute; right: 12px; top: 12px; min-height: 40px; min-width: 88px; padding: 0 18px; font-size: 15px; }
+.fine a { color: inherit; }
+
 /* ---------- footer ---------- */
 .footer {
   min-height: 92svh;
@@ -497,11 +557,12 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
   .pg-sep { display: none; }
   #pg-clear { margin-left: 0; }
   .pg-frame { aspect-ratio: 4 / 5; }
+  .get-cols { grid-template-columns: 1fr; margin-top: 56px; }
   .hero { padding-bottom: 140px; }
 }
 
 /* ---------- snap points outside the tour ---------- */
-.hero, .playground { scroll-snap-align: start; }
+.hero, .playground, .get { scroll-snap-align: start; }
 .footer { scroll-snap-align: end; }
 
 /* ---------- chapter rail ---------- */
@@ -605,6 +666,14 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
   transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease, color 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .brand.docked { transform: none; opacity: 1; }
+/* A soft band of page color behind the corner logo, so text scrolling under it stays legible. */
+.brand::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  top: -20px; left: calc(-1 * clamp(24px, 4vw, 72px));
+  width: min(44vw, 560px); height: 108px;
+  background: linear-gradient(var(--bg) 60%, transparent);
+  transition: background 700ms var(--ease);
+}
 .brand img { width: 44px; height: 44px; display: block; border-radius: 22%; }
 .brand:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; border-radius: 8px; transform: none; opacity: 1; }
 @media (max-width: 999px) { .brand { display: none; } }
