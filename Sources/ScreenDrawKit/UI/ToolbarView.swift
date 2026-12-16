@@ -26,6 +26,12 @@ struct ToolbarView: View {
         store.settings.shortcuts.drawCombo(a).map { " (\($0.display))" } ?? ""
     }
 
+    /// Drawing key and global shortcut together, e.g. " (I or ⌥⇧I)".
+    private func keys(_ a: Action) -> String {
+        let k = [store.settings.shortcuts.drawCombo(a), store.settings.shortcuts.globalCombo(a)].compactMap { $0?.display }
+        return k.isEmpty ? "" : " (" + k.joined(separator: " or ") + ")"
+    }
+
     /// Tooltip for a mode button: its name, whether it's on, and its global shortcut.
     private func mode(_ name: String, on: Bool, _ a: Action) -> String {
         let k = store.settings.shortcuts.globalCombo(a).map { " (\($0.display))" } ?? ""
@@ -72,7 +78,7 @@ struct ToolbarView: View {
                         .fill(Color(cgColor: d.colors[i].cgColor))
                         .frame(width: 16, height: 16)
                         .overlay(Circle().strokeBorder(Color.white.opacity(selected ? 1 : 0.25), lineWidth: selected ? 2 : 1))
-                        .frame(width: 26, height: 30)
+                        .frame(width: 30, height: 32)
                         .overlay(alignment: .bottomTrailing) { KeyHint(text: hint(action), selected: false) }
                         .contentShape(Rectangle())
                 }
@@ -85,7 +91,7 @@ struct ToolbarView: View {
                     .fill(LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
                     .frame(width: 16, height: 16)
                     .overlay(Circle().strokeBorder(Color.white.opacity(d.gradient != nil ? 1 : 0.25), lineWidth: d.gradient != nil ? 2 : 1))
-                    .frame(width: 26, height: 30)
+                    .frame(width: 30, height: 32)
                     .overlay(alignment: .bottomTrailing) { KeyHint(text: hint(.gradient), selected: false) }
                     .contentShape(Rectangle())
             }
@@ -109,7 +115,7 @@ struct ToolbarView: View {
             ToolButton(symbol: "arrow.uturn.forward", label: "Redo (⇧⌘Z)", selected: false) { perform(.redo) }
                 .disabled(!model.canRedo).opacity(model.canRedo ? 1 : 0.4)
             ToolButton(symbol: "trash", label: "Clear (⌘⌫" + (store.settings.shortcuts.drawCombo(.clear).map { " or \($0.display)" } ?? "") + ")",
-                       selected: false, hint: hint(.clear) ?? (store.settings.toolbar.showKeyHints ? "⌘⌫" : nil)) { perform(.clear) }
+                       selected: false, hint: hint(.clear)) { perform(.clear) }
                 .disabled(!model.hasMarks).opacity(model.hasMarks ? 1 : 0.4)
             Spacer().frame(width: 14)
             // Modes you switch on the fly. The menu bar menu has them too, for when you're not drawing.
@@ -124,7 +130,7 @@ struct ToolbarView: View {
             ToolButton(symbol: "cursorarrow.click.2",
                        label: (store.settings.general.interactiveMode
                                ? "Interactive mode on: clicks reach your apps, \(switchKey) to draw. Turn off"
-                               : "Interactive mode: let clicks reach your apps") + key(.interactive),
+                               : "Interactive mode: let clicks reach your apps") + keys(.interactive),
                        selected: store.settings.general.interactiveMode, hint: hint(.interactive)) { perform(.interactive) }
             ToolButton(symbol: "gearshape", label: "Settings (⌘,)", selected: false) { perform(.settings) }
             Spacer().frame(width: 14)
@@ -150,7 +156,7 @@ struct ToolButton: View {
         Button(action: { Tooltip.shared.dismiss(); action() }) {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .medium))
-                .frame(width: 30, height: 30)
+                .frame(width: 34, height: 32)
                 .foregroundStyle(selected ? Color.black : Color.white.opacity(0.9))
                 .background(
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
@@ -174,10 +180,10 @@ struct KeyHint: View {
     var body: some View {
         if let text {
             Text(text)
-                .font(.system(size: 8, weight: .semibold, design: .rounded))
-                .foregroundStyle(selected ? Color.black.opacity(0.5) : Color.white.opacity(0.5))
+                .font(.system(size: 8.5, weight: .medium))
+                .foregroundStyle(selected ? Color.black.opacity(0.5) : Color.white.opacity(0.45))
                 .padding(.trailing, 3)
-                .padding(.bottom, 1)
+                .padding(.bottom, 2)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }

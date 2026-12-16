@@ -58,7 +58,7 @@ struct WhiteboardBarView: View {
                 Text("\(Int((state.boardZoom * 100).rounded()))%")
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Color.white.opacity(0.9))
-                    .frame(minWidth: 40, minHeight: 30)
+                    .frame(minWidth: 40, minHeight: 32)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -81,6 +81,6 @@ private struct BarIcon: View {
         Image(systemName: symbol)
             .font(.system(size: 14, weight: .medium))
             .foregroundStyle(Color.white.opacity(0.9))
-            .frame(width: 30, height: 30)
+            .frame(width: 34, height: 32)
     }
 }

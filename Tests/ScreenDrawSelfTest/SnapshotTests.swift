@@ -28,9 +28,9 @@ func snapshotSuite() {
         snapshot(ShortcutsSettingsView(store: store), size: CGSize(width: 620, height: 900), to: "/tmp/sd-shortcuts.png")
         snapshot(ExtrasSettingsView(store: store), size: CGSize(width: 620, height: 900), to: "/tmp/sd-extras.png")
         snapshot(ToolbarView(model: ToolbarModel(), store: store, state: AppState.shared).background(Color(white: 0.15)),
-                 size: CGSize(width: 1100, height: 50), dark: true, to: "/tmp/sd-toolbar.png")
+                 size: CGSize(width: 1250, height: 50), dark: true, to: "/tmp/sd-toolbar.png")
         snapshot(WhiteboardBarView(store: store).padding(6).background(Color(white: 0.15)),
-                 size: CGSize(width: 560, height: 44), dark: true, to: "/tmp/sd-boardbar.png")
+                 size: CGSize(width: 620, height: 46), dark: true, to: "/tmp/sd-boardbar.png")
         snapshot(VStack(alignment: .leading, spacing: 8) {
             TooltipLabel(text: "Pen (P)")
             TooltipLabel(text: "Clear (⌘⌫ or X)")

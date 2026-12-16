@@ -39,8 +39,9 @@ These work in any app. Change them in Settings > Shortcuts.
 | Whiteboard | ⌥⇧W |
 | Spotlight | ⌥⇧S |
 | Zoom | ⌥⇧Z |
+| Interactive mode | ⌥⇧I |
 
-Every other action can get a global shortcut too: start, stop, interactive mode, wider, thinner, set width, undo, redo, clear, toggle fade, every tool and color, spotlight bigger and smaller, zoom in, zoom out, zoom mode, save screenshot and copy screenshot. They ship unassigned.
+Every other action can get a global shortcut too: start, stop, wider, thinner, set width, undo, redo, clear, toggle fade, every tool and color, spotlight bigger and smaller, zoom in, zoom out, zoom mode, save screenshot and copy screenshot. They ship unassigned.
 
 Pressing ⌥⇧D with the pointer on another display moves drawing to that display instead of stopping.
 
@@ -115,7 +116,7 @@ On the board, Esc first clears the selection. Press it again to leave.
 ## Modes
 
 - **Draw mode** (default): the screen under the pointer catches the mouse. Other displays stay usable. Hold Fn to click through.
-- **Interactive mode**: clicks, scrolling and typing reach your apps while drawings stay visible. Hold Fn to draw. The menu bar stays usable.
+- **Interactive mode**: clicks, scrolling and typing reach your apps while drawings stay visible. Hold Fn to draw. The menu bar stays usable. Since your typing goes to your apps, I can't turn it off: press ⌥⇧I, or the toolbar button.
 - **Caps Lock option**: set the switch key to Caps Lock and it works like a held Fn, as a press-once switch.
 
 ## URL actions
