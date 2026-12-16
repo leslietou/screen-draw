@@ -66,57 +66,10 @@ struct ToolbarView: View {
 
     private var mainRow: some View {
         HStack(spacing: 2) {
-            ForEach(tools, id: \.0) { tool, action in
-                ToolButton(symbol: tool.symbol, label: tool.title + key(action), selected: d.tool == tool, hint: hint(action)) { perform(action) }
-            }
-            Spacer().frame(width: 14)
-            ForEach(0..<5, id: \.self) { i in
-                let selected = d.gradient == nil && d.colorIndex == i
-                let action = [Action.color1, .color2, .color3, .color4, .color5][i]
-                Button { perform(action) } label: {
-                    Circle()
-                        .fill(Color(cgColor: d.colors[i].cgColor))
-                        .frame(width: 16, height: 16)
-                        .overlay(Circle().strokeBorder(Color.white.opacity(selected ? 1 : 0.25), lineWidth: selected ? 2 : 1))
-                        .frame(width: 30, height: 32)
-                        .overlay(alignment: .bottomTrailing) { KeyHint(text: hint(action), selected: false) }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .tip("Color \(i + 1)\(key([Action.color1, .color2, .color3, .color4, .color5][i]))")
-                .accessibilityLabel("Color \(i + 1)")
-            }
-            Button { perform(.gradient) } label: {
-                Circle()
-                    .fill(LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 16, height: 16)
-                    .overlay(Circle().strokeBorder(Color.white.opacity(d.gradient != nil ? 1 : 0.25), lineWidth: d.gradient != nil ? 2 : 1))
-                    .frame(width: 30, height: 32)
-                    .overlay(alignment: .bottomTrailing) { KeyHint(text: hint(.gradient), selected: false) }
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .tip("Random gradient" + key(.gradient))
-            .accessibilityLabel("Random gradient")
-            Spacer().frame(width: 14)
-            ToolButton(symbol: "minus", label: "Thinner" + key(.thinner), selected: false, hint: hint(.thinner)) { perform(.thinner) }
-            Text("\(Int(d.width))")
-                .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: 22)
-                .accessibilityLabel("Width \(Int(d.width))")
-            ToolButton(symbol: "plus", label: "Wider" + key(.wider), selected: false, hint: hint(.wider)) { perform(.wider) }
-            Spacer().frame(width: 14)
-            ToolButton(symbol: d.fadeEnabled ? "timer" : "infinity",
-                       label: (d.fadeEnabled ? "Fade on. Turn off" : "Fade off. Turn on") + key(.fade),
-                       selected: false, hint: hint(.fade)) { perform(.fade) }
-            ToolButton(symbol: "arrow.uturn.backward", label: "Undo (⌘Z)", selected: false) { perform(.undo) }
-                .disabled(!model.canUndo).opacity(model.canUndo ? 1 : 0.4)
-            ToolButton(symbol: "arrow.uturn.forward", label: "Redo (⇧⌘Z)", selected: false) { perform(.redo) }
-                .disabled(!model.canRedo).opacity(model.canRedo ? 1 : 0.4)
-            ToolButton(symbol: "trash", label: "Clear (⌘⌫" + (store.settings.shortcuts.drawCombo(.clear).map { " or \($0.display)" } ?? "") + ")",
-                       selected: false, hint: hint(.clear)) { perform(.clear) }
-                .disabled(!model.hasMarks).opacity(model.hasMarks ? 1 : 0.4)
+            drawingTools
+                .opacity(toolsLive ? 1 : 0.4)
+                .overlay { if !toolsLive { wakeHint } }
+                .animation(.easeOut(duration: 0.12), value: toolsLive)
             Spacer().frame(width: 14)
             // Modes you switch on the fly. The menu bar menu has them too, for when you're not drawing.
             ToolButton(symbol: "rectangle.and.pencil.and.ellipsis", label: mode("Whiteboard", on: state.whiteboardOn, .whiteboard),
@@ -135,6 +88,80 @@ struct ToolbarView: View {
             ToolButton(symbol: "gearshape", label: "Settings (⌘,)", selected: false) { perform(.settings) }
             Spacer().frame(width: 14)
             ToolButton(symbol: "xmark", label: "Stop annotating (Esc)", selected: false) { perform(.stop) }
+        }
+    }
+
+    /// The drawing tools only work while the canvas takes your clicks. When clicks pass
+    /// through to your apps, they dim so it's clear they need the switch key first.
+    private var toolsLive: Bool { state.catchingMouse || !state.annotating }
+
+    /// Shown over the dimmed tools: how to wake them up.
+    private var wakeHint: some View {
+        let a = switchKey
+        return Text(a.prefix(1).uppercased() + a.dropFirst() + " to draw")
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(Color.black.opacity(0.75)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.15)))
+            .allowsHitTesting(false)
+            .accessibilityLabel("Drawing tools are paused. \(a) to draw.")
+    }
+
+    @ViewBuilder private var drawingTools: some View {
+        HStack(spacing: 2) {
+                ForEach(tools, id: \.0) { tool, action in
+                    ToolButton(symbol: tool.symbol, label: tool.title + key(action), selected: d.tool == tool, hint: hint(action)) { perform(action) }
+                }
+                Spacer().frame(width: 14)
+                ForEach(0..<5, id: \.self) { i in
+                    let selected = d.gradient == nil && d.colorIndex == i
+                    let action = [Action.color1, .color2, .color3, .color4, .color5][i]
+                    Button { perform(action) } label: {
+                        Circle()
+                            .fill(Color(cgColor: d.colors[i].cgColor))
+                            .frame(width: 16, height: 16)
+                            .overlay(Circle().strokeBorder(Color.white.opacity(selected ? 1 : 0.25), lineWidth: selected ? 2 : 1))
+                            .frame(width: 30, height: 32)
+                            .overlay(alignment: .bottomTrailing) { KeyHint(text: hint(action), selected: false) }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .tip("Color \(i + 1)\(key([Action.color1, .color2, .color3, .color4, .color5][i]))")
+                    .accessibilityLabel("Color \(i + 1)")
+                }
+                Button { perform(.gradient) } label: {
+                    Circle()
+                        .fill(LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 16, height: 16)
+                        .overlay(Circle().strokeBorder(Color.white.opacity(d.gradient != nil ? 1 : 0.25), lineWidth: d.gradient != nil ? 2 : 1))
+                        .frame(width: 30, height: 32)
+                        .overlay(alignment: .bottomTrailing) { KeyHint(text: hint(.gradient), selected: false) }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .tip("Random gradient" + key(.gradient))
+                .accessibilityLabel("Random gradient")
+                Spacer().frame(width: 14)
+                ToolButton(symbol: "minus", label: "Thinner" + key(.thinner), selected: false, hint: hint(.thinner)) { perform(.thinner) }
+                Text("\(Int(d.width))")
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 22)
+                    .accessibilityLabel("Width \(Int(d.width))")
+                ToolButton(symbol: "plus", label: "Wider" + key(.wider), selected: false, hint: hint(.wider)) { perform(.wider) }
+                Spacer().frame(width: 14)
+                ToolButton(symbol: d.fadeEnabled ? "timer" : "infinity",
+                           label: (d.fadeEnabled ? "Fade on. Turn off" : "Fade off. Turn on") + key(.fade),
+                           selected: false, hint: hint(.fade)) { perform(.fade) }
+                ToolButton(symbol: "arrow.uturn.backward", label: "Undo (⌘Z)", selected: false) { perform(.undo) }
+                    .disabled(!model.canUndo).opacity(model.canUndo ? 1 : 0.4)
+                ToolButton(symbol: "arrow.uturn.forward", label: "Redo (⇧⌘Z)", selected: false) { perform(.redo) }
+                    .disabled(!model.canRedo).opacity(model.canRedo ? 1 : 0.4)
+                ToolButton(symbol: "trash", label: "Clear (⌘⌫" + (store.settings.shortcuts.drawCombo(.clear).map { " or \($0.display)" } ?? "") + ")",
+                           selected: false, hint: hint(.clear)) { perform(.clear) }
+                    .disabled(!model.hasMarks).opacity(model.hasMarks ? 1 : 0.4)
         }
     }
 
