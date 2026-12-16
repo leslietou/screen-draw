@@ -16,6 +16,9 @@ public final class AppState: ObservableObject {
     }
     @Published public var spotlightOn = false
     @Published public var zoomOn = false
+    /// The Screen Recording setup is on screen. Clicks pass through the drawing layer so you
+    /// can use the dialog and System Settings without holding Fn.
+    @Published public var permissionSetup = false
     @Published public var textEditing = false
     /// The display currently being drawn on.
     @Published public var activeDisplay: CGDirectDisplayID?

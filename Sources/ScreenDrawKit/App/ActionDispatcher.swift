@@ -277,6 +277,7 @@ public final class AppController {
         if g.capsLockToggle && modifiers.capsLock { override = true }
         var catching = g.interactiveMode ? override : !override
         if state.whiteboardOn { catching = true }
+        if state.permissionSetup { catching = false }
         if !catching, overlay.activeCanvas?.tools.isDrawing == true { return }
         guard force || catching != state.catchingMouse else { return }
         state.catchingMouse = catching
