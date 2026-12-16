@@ -97,8 +97,8 @@ struct ToolbarView: View {
 
     /// Shown over the dimmed tools: how to wake them up.
     private var wakeHint: some View {
-        let a = switchKey
-        return Text(a.prefix(1).uppercased() + a.dropFirst() + " to draw")
+        let text = wakeText
+        return Text(text)
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 12)
@@ -106,7 +106,20 @@ struct ToolbarView: View {
             .background(Capsule().fill(Color.black.opacity(0.75)))
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.15)))
             .allowsHitTesting(false)
-            .accessibilityLabel("Drawing tools are paused. \(a) to draw.")
+            .accessibilityLabel("Drawing tools are paused. \(text)")
+    }
+
+    /// Interactive mode: how to draw. Draw mode with the switch key held: let go to draw again.
+    private var wakeText: String {
+        if store.settings.general.interactiveMode {
+            let a = switchKey
+            return "Interactive mode enabled. " + a.prefix(1).uppercased() + a.dropFirst() + " to draw"
+        }
+        switch store.settings.general.switchKey {
+        case .fn: return "Let go of Fn to draw"
+        case .capsLock: return "Turn off Caps Lock to draw"
+        case .both: return "Let go of Fn or turn off Caps Lock to draw"
+        }
     }
 
     @ViewBuilder private var drawingTools: some View {
