@@ -1,6 +1,20 @@
-# Screen Draw
+<p align="center">
+  <img src="docs/icon.png" width="96" height="96" alt="Screen Draw app icon">
+</p>
 
-Draw on top of anything on your Mac. Built for recording Looms: instant, out of the way, no tweaking.
+<h1 align="center">Screen Draw</h1>
+
+<p align="center">
+  Draw on top of anything on your Mac. Built for recording Looms: instant, out of the way, no tweaking.
+</p>
+
+<p align="center">
+  <a href="https://screendraw.crispyapps.studio"><b>Website and interactive tour</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/leslietou/screen-draw/releases/latest/download/ScreenDraw.zip"><b>Download for Mac</b></a>
+</p>
+
+![Screen Draw marking up a slide: a box around the title, a circle on +42%, an arrow to the tallest bar, a highlight and handwritten "Ship it!"](docs/hero.jpg)
 
 Native macOS app (Swift, AppKit and SwiftUI). macOS 13 or later, on Apple silicon and Intel. Free and open source under the MIT license.
 
