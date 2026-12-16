@@ -211,3 +211,7 @@ Use `open -g` so the link does not bring Screen Draw to the front.
 The toolbar's right end has buttons for Whiteboard, Cursor highlight, Spotlight, Zoom and Interactive mode (each lights up while on), and a gear for Settings. Hover any button for its name and shortcut.
 
 Menu bar icon and Dock menu: Annotate screen, Whiteboard, Cursor highlight, Spotlight, Zoom (each flips to "Turn off …" when on), Clear, Show or hide toolbar, Settings, Quit.
+
+## Website
+
+The tutorial site lives in `site/` and is published to https://screendraw.crispyapps.studio by the GitHub Action in `.github/workflows/deploy-site.yml`. It deploys only when a push to main changes `site/`. Vercel's own Git connection is off for this project, so pushes never start a Vercel build by themselves. The Action needs a `VERCEL_TOKEN` repository secret.

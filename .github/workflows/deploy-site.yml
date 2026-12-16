@@ -1,0 +1,39 @@
+# Publishes the site (site/) to Vercel at https://screendraw.crispyapps.studio.
+# Runs only when a push to main changes site/. Vercel's own Git connection is off,
+# so this is the only thing that deploys the site. Run it by hand to force a deploy.
+# Standing rule: ~/.claude/CLAUDE.md, "Deployment".
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: team_G59h5MfMnBFDgDZrcUaPSyjL
+  VERCEL_PROJECT_ID: prj_z666Peyh0kw0LqW8z3LbxaS7CmLL
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Check the Vercel key
+        run: '[ -n "$VERCEL_TOKEN" ] || { echo "VERCEL_TOKEN secret is missing."; exit 1; }'
+      - run: npm install --global vercel@latest
+      - name: Build and deploy
+        run: |
+          set -euo pipefail
+          # Run from the repo root: the project's Root Directory setting points at site/.
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
