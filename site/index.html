@@ -9,13 +9,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip" href="#playground">Skip to the playground</a>
+  <a class="brand" href="#" aria-label="Screen Draw, back to the top"><img src="img/logo.png" alt="" width="44" height="44"><span>Screen Draw</span></a>
 
   <header class="hero">
     <div class="hero-inner">
+      <div class="brand-slot" id="brand-slot" aria-hidden="true"></div>
       <h1 class="hero-title">
         Draw on <span class="hero-accent">anything<svg class="hero-ring" viewBox="0 0 420 150" aria-hidden="true"><path pathLength="1" d="M60 92 C 40 40, 210 8, 330 22 C 420 34, 418 110, 300 128 C 190 144, 50 132, 34 96 C 24 70, 70 46, 120 38"/></svg></span>.
       </h1>
@@ -63,6 +67,7 @@
   </section>
 
   <footer class="footer" id="footer">
+    <img class="footer-icon" src="img/logo.png" alt="" width="96" height="96">
     <p class="wordmark">Screen Draw<svg class="wordmark-line" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path id="wm-path" pathLength="1" d="M10 38 C 180 18, 330 50, 520 30 S 860 18, 990 34"/></svg></p>
     <p class="signoff">Made for people who explain things on screen.</p>
     <p class="fine">For Mac. macOS 13 or later. Nothing you draw leaves your computer.</p>

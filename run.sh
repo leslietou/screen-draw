@@ -11,12 +11,15 @@ swift build -c release --product ScreenDraw 2>&1 | grep -Ev "^warning: 'screen-d
 BIN="$(swift build -c release --product ScreenDraw --show-bin-path)/ScreenDraw"
 [ -x "$BIN" ] || { echo "Build failed."; exit 1; }
 
-if [ ! -f "$ICON_CACHE" ] || [ Support/make-icon.swift -nt "$ICON_CACHE" ]; then
-  echo "Drawing the icon…"
-  mkdir -p build/.icon
-  rm -rf build/.icon/AppIcon.iconset
-  swift Support/make-icon.swift build/.icon/AppIcon.iconset
-  iconutil -c icns build/.icon/AppIcon.iconset -o "$ICON_CACHE"
+if [ ! -f "$ICON_CACHE" ] || [ Support/AppIcon.png -nt "$ICON_CACHE" ]; then
+  echo "Making the icon…"
+  SET=build/.icon/AppIcon.iconset
+  rm -rf "$SET"; mkdir -p "$SET"
+  for s in 16 32 128 256 512; do
+    sips -z $s $s Support/AppIcon.png --out "$SET/icon_${s}x${s}.png" >/dev/null
+    sips -z $((s*2)) $((s*2)) Support/AppIcon.png --out "$SET/icon_${s}x${s}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$SET" -o "$ICON_CACHE"
 fi
 
 echo "Assembling ${APP}…"
