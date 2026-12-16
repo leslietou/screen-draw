@@ -126,6 +126,8 @@ body {
   color: var(--fg-2);
   letter-spacing: -0.01em;
 }
+.hero-actions { margin-top: 36px; display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+.gh-mark { width: 18px; height: 18px; margin-right: 10px; fill: currentColor; }
 .scroll-cue {
   position: absolute; left: 50%; bottom: 40px;
   width: 1px; height: 56px; overflow: hidden;
