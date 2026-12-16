@@ -586,22 +586,29 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
 /* Phones: only the current step shows, so the next one never peeks in. */
 @media (max-width: 999px) { .step:not(.active) { opacity: 0; } }
 
-/* Brand: app icon and name. It starts large above the hero headline and shrinks into the
-   top-left corner as you scroll (app.js, brandFollow). On phones it stays in the hero and
-   scrolls away, since the pinned Mac screen needs the top of the viewport. */
+/* Brand. The hero has its own large lockup that scrolls away with the page. Once it's gone,
+   the small corner logo slides down from the top on its own (app.js toggles .docked).
+   Phones skip the corner logo: the pinned Mac screen needs the top of the viewport. */
+.hero-brand {
+  display: flex; width: max-content; align-items: center; gap: 22px;
+  margin: 0 auto 44px;
+  font-weight: 650; font-size: clamp(30px, 3.4vw, 44px); letter-spacing: -0.025em;
+}
+.hero-brand img { width: clamp(76px, 7.5vw, 104px); height: auto; display: block; border-radius: 22%; }
+@media (max-width: 999px) { .hero-brand { gap: 16px; margin-bottom: 28px; } }
 .brand {
   /* Same left edge as the step text (.tour padding). */
   position: fixed; top: 20px; left: clamp(24px, 4vw, 72px); z-index: 30;
   display: inline-flex; align-items: center; gap: 12px;
   color: var(--fg); text-decoration: none;
   font-weight: 650; font-size: 18px; letter-spacing: -0.015em;
-  transform-origin: 0 0;
-  will-change: transform;
-  transition: color 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(calc(-100% - 28px));
+  opacity: 0;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease, color 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.brand.docked { transform: none; opacity: 1; }
 .brand img { width: 44px; height: 44px; display: block; border-radius: 22%; }
-.brand:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; border-radius: 8px; }
-/* Reserves the room the large brand takes above the headline. */
-.brand-slot { height: 120px; margin: 0 auto 40px; }
-@media (max-width: 999px) { .brand-slot { height: 72px; margin-bottom: 28px; } }
+.brand:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; border-radius: 8px; transform: none; opacity: 1; }
+@media (max-width: 999px) { .brand { display: none; } }
+@media (prefers-reduced-motion: reduce) { .brand { transition: opacity 200ms ease, color 700ms ease; } }
 .footer-icon { width: 96px; height: 96px; display: block; margin: 0 0 24px; border-radius: 22%; }

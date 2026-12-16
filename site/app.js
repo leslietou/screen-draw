@@ -1364,30 +1364,12 @@
   new ResizeObserver(sizeCanvas).observe(canvas);
 })();
 
-// Brand lockup: large and centered in the hero, docked top-left once you scroll (desktop).
-(function brandFollow() {
+// Corner logo: slides in once the hero's big logo has scrolled out of view.
+(function brandDock() {
   const brand = document.querySelector(".brand");
-  const slot = document.getElementById("brand-slot");
-  if (!brand || !slot) return;
-  const ease = (t) => 1 - Math.pow(1 - t, 3);
-  let queued = false;
-  function place() {
-    queued = false;
-    const phone = window.innerWidth < 1000;
-    const w = brand.offsetWidth, h = brand.offsetHeight;
-    const left0 = brand.offsetLeft, top0 = brand.offsetTop;
-    const r = slot.getBoundingClientRect();
-    const k = r.height / h;
-    const tx = r.left + r.width / 2 - (k * w) / 2 - left0;
-    const ty = r.top - top0;
-    const p = phone ? 0 : ease(Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.55))));
-    const s = k + (1 - k) * p;
-    brand.style.transform = `translate(${tx * (1 - p)}px, ${ty * (1 - p)}px) scale(${s})`;
-    brand.style.visibility = phone && r.bottom < 0 ? "hidden" : "";
-  }
-  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(place); } };
-  window.addEventListener("scroll", queue, { passive: true });
-  window.addEventListener("resize", queue);
-  document.fonts && document.fonts.ready.then(queue);
-  place();
+  const hero = document.getElementById("hero-brand");
+  if (!brand || !hero || !("IntersectionObserver" in window)) { brand && brand.classList.add("docked"); return; }
+  new IntersectionObserver(([e]) => {
+    brand.classList.toggle("docked", !e.isIntersecting && e.boundingClientRect.top < 0);
+  }).observe(hero);
 })();
