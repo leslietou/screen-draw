@@ -72,17 +72,38 @@ final class Tooltip {
     }
 }
 
-private struct TooltipLabel: View {
+struct TooltipLabel: View {
     let text: String
+
+    /// "Pen (P)" splits into "Pen" and key chips; "Clear (⌘⌫ or X)" gives two chips.
+    private var parts: (label: String, keys: [String]) {
+        guard text.hasSuffix(")"), let open = text.range(of: " (", options: .backwards) else { return (text, []) }
+        let inner = String(text[open.upperBound..<text.index(before: text.endIndex)])
+        guard !inner.contains("("), inner.count <= 16 else { return (text, []) }
+        return (String(text[..<open.lowerBound]), inner.components(separatedBy: " or "))
+    }
+
     var body: some View {
-        Text(text)
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color(white: 0.12).opacity(0.96)))
-            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.white.opacity(0.12)))
-            .fixedSize()
+        let p = parts
+        HStack(spacing: 6) {
+            Text(p.label)
+            ForEach(Array(p.keys.enumerated()), id: \.offset) { i, k in
+                if i > 0 { Text("or").foregroundStyle(.white.opacity(0.55)) }
+                Text(k)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white.opacity(0.14)))
+                    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Color.white.opacity(0.12)))
+            }
+        }
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color(white: 0.12).opacity(0.96)))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.12)))
+        .fixedSize()
     }
 }
 

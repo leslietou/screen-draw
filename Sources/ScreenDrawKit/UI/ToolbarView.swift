@@ -176,8 +176,8 @@ struct KeyHint: View {
             Text(text)
                 .font(.system(size: 8, weight: .semibold, design: .rounded))
                 .foregroundStyle(selected ? Color.black.opacity(0.5) : Color.white.opacity(0.5))
-                .padding(.trailing, 1)
-                .offset(y: 1)
+                .padding(.trailing, 3)
+                .padding(.bottom, 1)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }

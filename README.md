@@ -87,6 +87,7 @@ Tablet pressure works with Wacom, XP-Pen and Apple Pencil over Sidecar.
 
 ⌥⇧W covers the display under the pointer with a plain board. A second toolbar row holds the flowchart tools. Press ⌥⇧W again to go back to your screen. The board stays for the session, and across launches when "Remember drawings" is on.
 
+- **The board has no edges.** Pinch or ⌘ + scroll to zoom out (down to 25%) and in (up to 400%). Scroll to move around; with a mouse, Shift + scroll moves sideways. ⌘− and ⌘+ step the zoom, and ⌘0 or the percentage on the board toolbar goes back to 100%. Each board keeps its view until you quit.
 - **Arrows stick to shapes.** Start or end an arrow near a rectangle, ellipse or diamond and it snaps to the edge. Move the shape and the arrow follows. Drag an arrow on its own to detach it.
 - **Text in shapes.** Double-click a shape and type. Text centers and wraps, and shrinks to fit. Double-click an arrow to label it.
 - **⌘ arrow key** with one shape selected adds a linked copy of the shape in that direction and starts its label.
@@ -96,7 +97,7 @@ Tablet pressure works with Wacom, XP-Pen and Apple Pencil over Sidecar.
 - **Align and distribute** from the board toolbar.
 - **⌘'** turns snap to grid on or off.
 - **Hand-drawn or clean look**, and shape fill: none, hatch, cross-hatch or solid.
-- **Export** the board as PNG or SVG from the board toolbar. Export draws from your shapes, so it needs no permission.
+- **Export** the board as PNG or SVG from the board toolbar. It saves every shape, including ones off screen. Export draws from your shapes, so it needs no permission.
 
 On the board, Esc first clears the selection. Press it again to leave.
 

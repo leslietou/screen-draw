@@ -17,6 +17,8 @@ public final class Document {
     public private(set) var undo = UndoStack()
     /// The display size these marks were drawn for. Used to rescale on resolution change.
     public var canvasSize: CGSize
+    /// Whiteboard view: the model point at the screen's top-left, and the scale. The board has no edges.
+    public var camera = BoardCamera()
 
     public var onChange: ((DocumentChange) -> Void)?
 
@@ -216,5 +218,27 @@ public final class Document {
         case .batch(let list):
             list.forEach(apply)
         }
+    }
+}
+
+public struct BoardCamera: Equatable {
+    public var origin: CGPoint = .zero
+    public var level: CGFloat = 1
+    public static let minLevel: CGFloat = 0.25
+    public static let maxLevel: CGFloat = 4
+
+    public init() {}
+
+    /// Zooms about a screen point (top-left points) so the spot under it stays put.
+    public mutating func zoom(by factor: CGFloat, at p: CGPoint) {
+        let new = min(max(level * factor, Self.minLevel), Self.maxLevel)
+        let m = CGPoint(x: origin.x + p.x / level, y: origin.y + p.y / level)
+        origin = CGPoint(x: m.x - p.x / new, y: m.y - p.y / new)
+        level = new
+    }
+
+    /// Scroll deltas move the board with your fingers.
+    public mutating func pan(by d: CGVector) {
+        origin = CGPoint(x: origin.x - d.dx / level, y: origin.y - d.dy / level)
     }
 }

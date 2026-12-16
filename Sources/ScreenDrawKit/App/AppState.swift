@@ -9,6 +9,8 @@ public final class AppState: ObservableObject {
     @Published public var annotating = false
     /// True when the canvas catches the mouse (draw mode). False in pass-through.
     @Published public var catchingMouse = false
+    /// The whiteboard's zoom, for the label on its bar.
+    @Published public var boardZoom: CGFloat = 1
     @Published public var whiteboardOn = false {
         didSet { HitTest.shapesHitInside = whiteboardOn }
     }

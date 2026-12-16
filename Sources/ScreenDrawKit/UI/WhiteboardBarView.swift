@@ -3,9 +3,11 @@ import SwiftUI
 /// The second toolbar row, shown only on the whiteboard.
 struct WhiteboardBarView: View {
     @ObservedObject var store: SettingsStore
+    @ObservedObject var state = AppState.shared
     private var ex: ExtrasSettings { store.settings.extras }
     private var d: DrawingSettings { store.settings.drawing }
     private var editor: WhiteboardEditor? { (AppController.shared.extras as? ExtrasController)?.board }
+    private var board: CanvasView? { AppController.shared.overlay.activeCanvas }
     private func key(_ a: Action) -> String {
         store.settings.shortcuts.drawCombo(a).map { " (\($0.display))" } ?? ""
     }
@@ -50,6 +52,18 @@ struct WhiteboardBarView: View {
                 .tip("Align and distribute")
             ToolButton(symbol: "square.on.square", label: "Group (⌘G)", selected: false) { editor?.group() }
             ToolButton(symbol: "square.on.square.dashed", label: "Ungroup (⇧⌘G)", selected: false) { editor?.ungroup() }
+            Spacer().frame(width: 14)
+            ToolButton(symbol: "minus.magnifyingglass", label: "Zoom out (⌘−)", selected: false) { board?.boardZoom(to: nil, step: false) }
+            Button { board?.boardZoom(to: 1) } label: {
+                Text("\(Int((state.boardZoom * 100).rounded()))%")
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Color.white.opacity(0.9))
+                    .frame(minWidth: 40, minHeight: 30)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .tip("Back to 100% (⌘0). Pinch or ⌘ + scroll to zoom, scroll to move around")
+            ToolButton(symbol: "plus.magnifyingglass", label: "Zoom in (⌘+)", selected: false) { board?.boardZoom(to: nil, step: true) }
             Spacer().frame(width: 14)
             Menu {
                 Button("Export as PNG…") { BoardExporter.export(svg: false) }

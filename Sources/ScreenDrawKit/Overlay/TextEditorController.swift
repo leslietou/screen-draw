@@ -46,8 +46,21 @@ public final class TextEditorController: NSObject, NSTextFieldDelegate {
         view.window?.makeFirstResponder(f)
     }
 
+    /// The field matches the board's zoom so the text looks the size it will be.
+    private var shownStyle: MarkStyle {
+        var s = style
+        s.fontSize *= Double(view.zoom?.level ?? 1)
+        return s
+    }
+
+    func viewChanged() {
+        guard let f = field else { return }
+        applyStyle(f)
+        resize()
+    }
+
     private func applyStyle(_ f: NSTextField) {
-        let font = TextMetrics.font(style)
+        let font = TextMetrics.font(shownStyle)
         f.font = font
         f.textColor = NSColor(cgColor: style.paint.primary.cgColor) ?? .systemRed
         if let ph = f.placeholderString {
@@ -60,7 +73,7 @@ public final class TextEditorController: NSObject, NSTextFieldDelegate {
     private func resize() {
         guard let f = field else { return }
         let shown = f.stringValue.isEmpty ? (f.placeholderString ?? " ") : f.stringValue
-        let size = TextMetrics.size(shown, style: style)
+        let size = TextMetrics.size(shown, style: shownStyle)
         let w = size.width + 12, h = size.height + 4
         // Field origin is bottom-left in view coordinates; the anchor is the text's top-left.
         let top = view.viewPoint(anchor)

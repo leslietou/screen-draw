@@ -34,6 +34,7 @@ public final class CanvasView: NSView {
     }
 
     private func bind() {
+        refreshTransform()
         renderer.reset(document.marks)
         renderer.showSelection([])
         document.onChange = { [weak self] change in
@@ -56,6 +57,7 @@ public final class CanvasView: NSView {
     }
 
     public func setBoard(_ color: RGBA?, sketch: Bool = true, grid: Bool = false) {
+        onBoard = color != nil
         Motion.instant {
             boardLayer.isHidden = color == nil
             if let color {
@@ -64,22 +66,23 @@ public final class CanvasView: NSView {
                 gridLayer.strokeColor = (lum > 0.5 ? RGBA(0, 0, 0, 0.07) : RGBA(1, 1, 1, 0.08)).cgColor
             }
             gridLayer.isHidden = !grid
-            if grid { gridLayer.path = gridPath() }
         }
+        refreshTransform()
         renderer.board = color.map { MarkRenderer.BoardLook(sketch: sketch, background: $0) }
         renderer.redrawIfNeeded(document.marks)
     }
 
+    /// Grid lines over the part of the board on screen, in unzoomed view points (y-up).
     private func gridPath() -> CGPath {
         let p = CGMutablePath()
         let g = Arrange.grid
-        var x: CGFloat = 0
-        while x <= bounds.width { p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: bounds.height)); x += g }
+        let a = unzoomed(.zero), b = unzoomed(CGPoint(x: bounds.width, y: bounds.height))
+        let h = bounds.height
+        var x = (a.x / g).rounded(.down) * g
+        while x <= b.x { p.move(to: CGPoint(x: x, y: h - a.y)); p.addLine(to: CGPoint(x: x, y: h - b.y)); x += g }
         // Rows from the top, so the grid lines up with snapped marks (top-left model origin).
-        var y: CGFloat = 0
-        while y <= bounds.height {
-            p.move(to: CGPoint(x: 0, y: bounds.height - y)); p.addLine(to: CGPoint(x: bounds.width, y: bounds.height - y)); y += g
-        }
+        var y = (a.y / g).rounded(.down) * g
+        while y <= b.y { p.move(to: CGPoint(x: a.x, y: h - y)); p.addLine(to: CGPoint(x: b.x, y: h - y)); y += g }
         return p
     }
 
@@ -88,9 +91,9 @@ public final class CanvasView: NSView {
         Motion.instant {
             boardLayer.frame = bounds
             gridLayer.frame = bounds
-            if !gridLayer.isHidden { gridLayer.path = gridPath() }
         }
         renderer.layout(bounds)
+        refreshTransform()
     }
 
     public override var acceptsFirstResponder: Bool { true }
@@ -103,14 +106,53 @@ public final class CanvasView: NSView {
 
     /// Whole-screen zoom: the part of the model on screen (top-left origin) and its magnification.
     /// Marks are drawn magnified and the pointer maps back, so the pen lands under the cursor.
+    /// The two combine: the board's own view, then whole-screen zoom on top of it.
     public private(set) var zoom: (origin: CGPoint, level: CGFloat)?
+    private var screenZoom: (origin: CGPoint, level: CGFloat)?
+    private var onBoard = false
 
     public func setZoom(origin: CGPoint, level: CGFloat) {
-        zoom = level > 1.001 ? (origin, level) : nil
+        screenZoom = level > 1.001 ? (origin, level) : nil
+        refreshTransform()
+    }
+
+    private func refreshTransform() {
+        let cam = onBoard ? document.camera : BoardCamera()
+        var z: (origin: CGPoint, level: CGFloat) = (cam.origin, cam.level)
+        if let s = screenZoom {
+            z = (CGPoint(x: z.origin.x + s.origin.x / z.level, y: z.origin.y + s.origin.y / z.level), z.level * s.level)
+        }
+        zoom = (abs(z.level - 1) < 0.001 && z.origin == .zero) ? nil : z
         let t = zoomLayerTransform()
         Motion.instant {
             renderer.root.setAffineTransform(t)
             gridLayer.setAffineTransform(t)
+            if !gridLayer.isHidden { gridLayer.path = gridPath() }
+        }
+        textEditor.viewChanged()
+        if onBoard, AppState.shared.boardZoom != cam.level { AppState.shared.boardZoom = cam.level }
+    }
+
+    // MARK: whiteboard view
+
+    /// Moves or zooms the board's view. The spot under the pointer stays put while zooming.
+    func moveBoard(_ change: (inout BoardCamera) -> Void) {
+        guard onBoard else { return }
+        change(&document.camera)
+        refreshTransform()
+    }
+
+    private func boardPointer(_ e: NSEvent) -> CGPoint {
+        let p = convert(e.locationInWindow, from: nil)
+        return CGPoint(x: p.x, y: bounds.height - p.y)
+    }
+
+    func boardZoom(to level: CGFloat?, step up: Bool = true) {
+        let c = CGPoint(x: bounds.midX, y: bounds.midY)
+        moveBoard { cam in
+            let steps: [CGFloat] = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4]
+            let target = level ?? (up ? steps.first { $0 > cam.level + 0.01 } ?? 4 : steps.last { $0 < cam.level - 0.01 } ?? 0.25)
+            cam.zoom(by: target / cam.level, at: c)
         }
     }
 
@@ -166,11 +208,25 @@ public final class CanvasView: NSView {
 
     public override func scrollWheel(with event: NSEvent) {
         if textEditor.isEditing { textEditor.scroll(event) }
-        else if zoom != nil { Self.zoomScroll?(event) }
+        else if screenZoom != nil { Self.zoomScroll?(event) }
+        else if onBoard {
+            if event.modifierFlags.contains(.command) {
+                let dy = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 6
+                let p = boardPointer(event)
+                moveBoard { $0.zoom(by: exp(dy * 0.012), at: p) }
+            } else {
+                let k: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 12
+                moveBoard { $0.pan(by: CGVector(dx: event.scrollingDeltaX * k, dy: event.scrollingDeltaY * k)) }
+            }
+        }
     }
 
     public override func magnify(with event: NSEvent) {
-        if zoom != nil { Self.zoomMagnify?(event) }
+        if screenZoom != nil { Self.zoomMagnify?(event) }
+        else if onBoard {
+            let p = boardPointer(event)
+            moveBoard { $0.zoom(by: 1 + event.magnification, at: p) }
+        }
     }
 
     /// While the whole screen is zoomed, scroll and pinch on the canvas move or zoom the view.
@@ -214,6 +270,9 @@ public final class CanvasView: NSView {
             case kVK_ANSI_X: tools.copySelection(); document.deleteSelection(); return true
             case kVK_ANSI_A: document.select(Set(document.marks.map(\.id))); return true
             case kVK_Delete, kVK_ForwardDelete: app.perform(.clear); return true
+            case kVK_ANSI_Equal where onBoard: boardZoom(to: nil, step: true); return true
+            case kVK_ANSI_Minus where onBoard: boardZoom(to: nil, step: false); return true
+            case kVK_ANSI_0 where onBoard: boardZoom(to: 1); return true
             default:
                 return app.whiteboardKey(event)
             }

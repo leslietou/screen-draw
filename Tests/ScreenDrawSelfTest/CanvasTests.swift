@@ -213,4 +213,36 @@ func canvasSuite() {
         let back = h.view.renderer.root.convert(CGPoint(x: 200, y: 150), to: h.view.layer)
         check(abs(back.x - 200) < 1, "unzoomed x \(back.x)")
     }
+
+    run("whiteboard: zoom out and move around a bigger board; the pen still lands under the cursor") {
+        var cam = BoardCamera()
+        cam.zoom(by: 0.5, at: CGPoint(x: 400, y: 300))
+        // The spot under the pointer stays put.
+        check(abs((cam.origin.x + 400 / cam.level) - 400) < 0.01 && abs((cam.origin.y + 300 / cam.level) - 300) < 0.01)
+        cam.zoom(by: 0.01, at: .zero)
+        check(cam.level == BoardCamera.minLevel)
+        cam = BoardCamera(); cam.pan(by: CGVector(dx: -100, dy: 0))
+        check(cam.origin.x == 100, "scrolling left shows what's to the right")
+
+        h.view.setBoard(RGBA(1, 1, 1), sketch: false, grid: true)
+        h.view.moveBoard { $0.zoom(by: 0.5, at: .zero) }
+        h.view.moveBoard { $0.pan(by: CGVector(dx: -200, dy: 0)) }
+        // Origin is now (400, 0) at 0.5×: screen (100, 100) is model (600, 200), past the screen's edge.
+        h.key(kVK_ANSI_P, "p")
+        h.drag([CGPoint(x: 100, y: 100), CGPoint(x: 150, y: 110), CGPoint(x: 200, y: 120)])
+        if let m = h.doc.marks.last, let first = m.points.first {
+            check(abs(first.x - 600) < 1 && abs(first.y - 200) < 1, "first point \(first.x), \(first.y)")
+        }
+        check(AppState.shared.boardZoom == 0.5)
+        // Whole-screen zoom stacks on top of the board's view.
+        h.view.setZoom(origin: CGPoint(x: 100, y: 0), level: 2)
+        check(abs(h.view.zoom!.level - 1) < 0.001 && abs(h.view.zoom!.origin.x - 600) < 0.01)
+        h.view.clearZoom()
+        h.png("/tmp/screendraw-board-zoomed.png")
+        h.view.boardZoom(to: 1)
+        check(h.view.document.camera.level == 1)
+        h.view.document.camera = BoardCamera()
+        h.view.setBoard(nil)
+        check(h.view.zoom == nil)
+    }
 }
