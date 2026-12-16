@@ -199,7 +199,10 @@ public final class CanvasView: NSView {
 
     // MARK: mouse
 
-    public override func mouseDown(with event: NSEvent) { tools.mouseDown(event) }
+    public override func mouseDown(with event: NSEvent) {
+        if window?.isKeyWindow == false { window?.makeKey(); window?.makeFirstResponder(self) }
+        tools.mouseDown(event)
+    }
     public override func mouseDragged(with event: NSEvent) { tools.mouseDragged(event) }
     public override func mouseUp(with event: NSEvent) { tools.mouseUp(event) }
     public override func rightMouseDown(with event: NSEvent) {}

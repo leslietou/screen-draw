@@ -32,11 +32,17 @@ public final class CanvasWindow: NSPanel {
     /// Catch the mouse (draw mode) or let everything through (pass-through).
     public func setCatching(_ catching: Bool) {
         ignoresMouseEvents = !catching
-        if catching {
+        guard catching else { return }
+        // Only take the keyboard when you're on this display. If you're typing in an app on
+        // another screen, pressing Fn or Caps Lock must not pull your keys over here.
+        // A click on the canvas takes it back (see CanvasView.mouseDown).
+        if NSMouseInRect(NSEvent.mouseLocation, frame, false) {
             makeKeyAndOrderFront(nil)
             makeFirstResponder(canvas)
-            canvas.window?.invalidateCursorRects(for: canvas)
+        } else {
+            orderFrontRegardless()
         }
+        canvas.window?.invalidateCursorRects(for: canvas)
     }
 
     public func fit(to screen: NSScreen) {
