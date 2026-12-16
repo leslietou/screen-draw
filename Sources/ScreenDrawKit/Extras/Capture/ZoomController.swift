@@ -181,9 +181,9 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
 
     private func zoom(by factor: CGFloat, at p: NSPoint) {
         guard fullScreenActive, let o = fullOrigin else { return }
-        let new = min(max(fullLevel * factor, 1), 8)
-        // Zooming all the way back out ends zoom.
-        if new < 1.05 { stop(); return }
+        var new = min(max(fullLevel * factor, 1), 8)
+        // Zooming all the way out stops at 100% and stays in zoom. Esc or the shortcut ends it.
+        if new < 1.02 { new = 1 }
         fullOrigin = ZoomMath.rezoom(o, level: fullLevel, to: new, about: window.local(p), screen: window.frame.size)
         fullLevel = new
         applyFull()
