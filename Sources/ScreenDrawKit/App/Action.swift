@@ -9,7 +9,7 @@ public enum Action: String, CaseIterable, Codable {
     case toggle, start, stop, interactive
     case halo, haloBigger = "halo-bigger", haloSmaller = "halo-smaller"
     case toolbar
-    case whiteboard, spotlight, zoom
+    case whiteboard, spotlight, magnifier, zoom
     // Drawing
     case select, pen, line, arrow, rectangle, ellipse, diamond, text, highlighter, eraser
     case color1, color2, color3, color4, color5, gradient
@@ -35,6 +35,7 @@ public enum Action: String, CaseIterable, Codable {
         case .toolbar: return "Toggle toolbar"
         case .whiteboard: return "Whiteboard"
         case .spotlight: return "Spotlight"
+        case .magnifier: return "Magnifier"
         case .zoom: return "Zoom"
         case .select: return "Select"
         case .pen: return "Pen"
@@ -61,9 +62,9 @@ public enum Action: String, CaseIterable, Codable {
         case .fade: return "Toggle fade"
         case .spotlightBigger: return "Spotlight bigger"
         case .spotlightSmaller: return "Spotlight smaller"
-        case .zoomIn: return "Zoom in"
-        case .zoomOut: return "Zoom out"
-        case .zoomMode: return "Switch zoom mode"
+        case .zoomIn: return "Magnify more"
+        case .zoomOut: return "Magnify less"
+        case .zoomMode: return "Switch magnifier and zoom"
         case .screenshot: return "Save screenshot"
         case .screenshotCopy: return "Copy screenshot"
         case .settings: return "Settings"
@@ -77,6 +78,7 @@ public enum Action: String, CaseIterable, Codable {
         case .halo: return "Turn off cursor highlight"
         case .whiteboard: return "Turn off whiteboard"
         case .spotlight: return "Turn off spotlight"
+        case .magnifier: return "Turn off magnifier"
         case .zoom: return "Turn off zoom"
         default: return nil
         }
@@ -117,6 +119,7 @@ public enum Action: String, CaseIterable, Codable {
         case .toolbar: return .optShift(kVK_ANSI_T)
         case .whiteboard: return .optShift(kVK_ANSI_W)
         case .spotlight: return .optShift(kVK_ANSI_S)
+        case .magnifier: return .optShift(kVK_ANSI_M)
         case .zoom: return .optShift(kVK_ANSI_Z)
         // Click-through mode hands the keyboard to your apps, so I can't turn it off. This can.
         case .interactive: return .optShift(kVK_ANSI_I)
@@ -165,7 +168,7 @@ public enum Action: String, CaseIterable, Codable {
     /// Part 2 actions. Present everywhere.
     public var isExtra: Bool {
         switch self {
-        case .whiteboard, .spotlight, .zoom, .spotlightBigger, .spotlightSmaller, .zoomIn, .zoomOut, .zoomMode,
+        case .whiteboard, .spotlight, .magnifier, .zoom, .spotlightBigger, .spotlightSmaller, .zoomIn, .zoomOut, .zoomMode,
              .screenshot, .screenshotCopy, .diamond:
             return true
         default:

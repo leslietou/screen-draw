@@ -161,7 +161,7 @@ public final class AppController {
             }
         case .settings:
             SettingsWindowController.shared.show()
-        case .whiteboard, .spotlight, .zoom, .spotlightBigger, .spotlightSmaller, .zoomIn, .zoomOut, .zoomMode,
+        case .whiteboard, .spotlight, .magnifier, .zoom, .spotlightBigger, .spotlightSmaller, .zoomIn, .zoomOut, .zoomMode,
              .screenshot, .screenshotCopy:
             if let extras { extras.perform(action, value: value) } else { toast("\(action.title) is not available yet") }
         default:

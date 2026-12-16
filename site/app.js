@@ -137,7 +137,10 @@
       <line x1="0" y1="0" x2="0" y2="14" stroke="${C.blue}" stroke-width="2.4" opacity="0.55"/>
     </pattern>
     <clipPath id="board-clip"><rect id="board-wipe" x="0" y="0" width="0" height="900"/></clipPath>
-    <clipPath id="lens-clip"><circle id="lens-clip-c" cx="0" cy="0" r="170"/></clipPath>`;
+    <clipPath id="lens-clip"><circle id="lens-clip-c" cx="0" cy="0" r="170"/></clipPath>
+    <radialGradient id="lens-shade"><stop offset="0.72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></radialGradient>
+    <linearGradient id="lens-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="0.55" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#fff" stop-opacity="0.55"/></linearGradient>
+    <linearGradient id="lens-glare" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
 
   const T = (x, y, txt, size, attrs = {}, parent) => {
     const n = el("text", { x, y, "font-size": size, "font-family": "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif", ...attrs }, parent);
@@ -261,8 +264,12 @@
   const lensInner = el("g", { "clip-path": "url(#lens-clip)" }, lens);
   el("rect", { x: -2000, y: -2000, width: 6000, height: 6000, fill: "#0E0E12" }, lensInner);
   const lensUse = el("use", { href: "#world" }, lensInner);
-  const lensRing = el("circle", { cx: 0, cy: 0, r: 170, fill: "none", stroke: "rgba(255,255,255,0.92)", "stroke-width": 4 }, lens);
-  lensRing.style.filter = "drop-shadow(0 6px 16px rgba(0,0,0,0.45))";
+  // Glass: darker edges inside, a glare up top, a lit rim and a hairline, floating on a soft shadow.
+  const lensShade = el("circle", { cx: 0, cy: 0, r: 170, fill: "url(#lens-shade)" }, lensInner);
+  const lensGlare = el("ellipse", { cx: 0, cy: 0, rx: 120, ry: 68, fill: "url(#lens-glare)" }, lensInner);
+  const lensHair = el("circle", { cx: 0, cy: 0, r: 170, fill: "none", stroke: "rgba(0,0,0,0.35)", "stroke-width": 1 }, lens);
+  const lensRing = el("circle", { cx: 0, cy: 0, r: 168.75, fill: "none", stroke: "url(#lens-rim)", "stroke-width": 2.5 }, lens);
+  lens.style.filter = "drop-shadow(0 10px 22px rgba(0,0,0,0.45))";
 
   // Toolbar
   const toolbar = el("g", { opacity: 0 }, svg);
@@ -673,7 +680,7 @@
         state.spot = easeOut(seg(t, 0.12, 0.3));
         tour([[1160, 470], [420, 372], [380, 482], [370, 592]], seg(t, 0.2, 0.95));
       } },
-    { say: "<kbd>⌥⇧Z</kbd> zooms. A magnifier follows your cursor.", aside: "Spotlight off first: <kbd>⌥⇧S</kbd> again.", keys: [[0.02, K("option", "shift", "s")], [0.25, K("option", "shift", "z")]],
+    { say: "<kbd>⌥⇧M</kbd> brings a magnifier that follows your cursor.", aside: "<kbd>⌃[</kbd> and <kbd>⌃]</kbd> resize it. <kbd>⌃−</kbd> and <kbd>⌃=</kbd> magnify more or less.", keys: [[0.02, K("option", "shift", "s")], [0.25, K("option", "shift", "m")]],
       run(t) {
         slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
         state.halo = 1; state.cursorMode = "pointer";
@@ -681,8 +688,8 @@
         state.lens = easeOut(seg(t, 0.3, 0.45));
         tour([[370, 592], [380, 482], [420, 372], [330, 190]], seg(t, 0.35, 0.95));
       } },
-    { say: "Or zoom the whole screen: pick <b>Whole screen</b> in Settings.\nPinch or <kbd>⌘</kbd> + scroll to zoom. Drag or scroll to move around.", aside: "Keep drawing while zoomed. <kbd>Esc</kbd> exits.", dur: 4200,
-      keys: [[0.02, K("option", "shift", "z")], [0.12, K("option", "shift", "z")], [0.42, K("option", "shift", "d")], [0.5, []]],
+    { say: "<kbd>⌥⇧Z</kbd> zooms the whole screen.\nPinch or <kbd>⌘</kbd> + scroll to zoom. Drag or scroll to move around.", aside: "Keep drawing while zoomed. <kbd>Esc</kbd> exits.", dur: 4200,
+      keys: [[0.06, K("option", "shift", "z")], [0.42, K("option", "shift", "d")], [0.5, []]],
       run(t) {
         slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
         state.halo = 1; state.color = C.blue;
@@ -1030,7 +1037,11 @@
       document.getElementById("lens-clip-c").setAttribute("cx", cx);
       document.getElementById("lens-clip-c").setAttribute("cy", cy);
       document.getElementById("lens-clip-c").setAttribute("r", lr);
-      lensRing.setAttribute("cx", cx); lensRing.setAttribute("cy", cy); lensRing.setAttribute("r", lr);
+      lensRing.setAttribute("cx", cx); lensRing.setAttribute("cy", cy); lensRing.setAttribute("r", lr - 1.25);
+      lensHair.setAttribute("cx", cx); lensHair.setAttribute("cy", cy); lensHair.setAttribute("r", lr);
+      lensShade.setAttribute("cx", cx); lensShade.setAttribute("cy", cy); lensShade.setAttribute("r", lr);
+      lensGlare.setAttribute("cx", cx); lensGlare.setAttribute("cy", cy - lr * 0.64);
+      lensGlare.setAttribute("rx", lr * 0.6); lensGlare.setAttribute("ry", lr * 0.28);
       lensUse.setAttribute("transform", `translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`);
     }
     flash.setAttribute("opacity", (state.flash || 0) * 0.85);

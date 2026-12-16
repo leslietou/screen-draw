@@ -78,8 +78,10 @@ struct ToolbarView: View {
                        selected: store.settings.halo.enabled) { perform(.halo) }
             ToolButton(symbol: "flashlight.on.fill", label: mode("Spotlight", on: state.spotlightOn, .spotlight),
                        selected: state.spotlightOn) { perform(.spotlight) }
-            ToolButton(symbol: "plus.magnifyingglass", label: mode("Zoom", on: state.zoomOn, .zoom),
-                       selected: state.zoomOn) { perform(.zoom) }
+            ToolButton(symbol: "magnifyingglass.circle", label: mode("Magnifier", on: state.magnifierOn, .magnifier),
+                       selected: state.magnifierOn) { perform(.magnifier) }
+            ToolButton(symbol: "plus.magnifyingglass", label: mode("Zoom", on: state.zoomOn && !state.magnifierOn, .zoom),
+                       selected: state.zoomOn && !state.magnifierOn) { perform(.zoom) }
             ToolButton(symbol: "cursorarrow.click.2",
                        label: (store.settings.general.interactiveMode
                                ? "Click-through mode on: clicks reach your apps, \(switchKey) to draw. Turn off"

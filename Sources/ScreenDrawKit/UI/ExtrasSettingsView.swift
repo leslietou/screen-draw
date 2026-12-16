@@ -30,23 +30,21 @@ struct ExtrasSettingsView: View {
                           format: { "\(Int(($0 * 100).rounded()))%" })
                 Text("How dark everything outside the spotlight gets.").font(.callout).foregroundStyle(.secondary)
             }
-            Section("Zoom") {
-                Picker("Mode", selection: ex.zoomMode) {
-                    ForEach(ZoomMode.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                Text(store.settings.extras.zoomMode == .lens
-                     ? "A magnifier follows your pointer."
-                     : "The whole screen zooms and follows your pointer. You can keep drawing while zoomed.")
+            Section("Magnifier") {
+                Text("A round glass follows your pointer. Turn it on with ⌥⇧M. While it's on, ⌃[ and ⌃] change its size and ⌃− and ⌃= how much it magnifies. ⌘-scroll magnifies too while you're drawing.")
                     .font(.callout).foregroundStyle(.secondary)
-                SliderRow(title: "Level", value: ex.zoomLevel, range: 1.5...8, step: 0.5, format: ZoomMath.text)
-                SliderRow(title: "Magnifier size", value: ex.zoomSize, range: 160...640, step: 10)
-                Picker("Magnifier shape", selection: ex.zoomShape) {
+                SliderRow(title: "Magnification", value: ex.magnifierLevel, range: 1.5...8, step: 0.5, format: ZoomMath.text)
+                SliderRow(title: "Size", value: ex.zoomSize, range: 120...800, step: 10)
+                Picker("Shape", selection: ex.zoomShape) {
                     ForEach(ZoomShape.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                Toggle("Magnifier border", isOn: ex.zoomBorder)
                 Toggle("Dim outside the magnifier", isOn: ex.zoomDim)
+            }
+            Section("Zoom") {
+                Text("The whole screen zooms. Turn it on with ⌥⇧Z. Scroll or drag to move around, ⌘-scroll or pinch to zoom, Esc to leave. You can keep drawing while zoomed.")
+                    .font(.callout).foregroundStyle(.secondary)
+                SliderRow(title: "Level", value: ex.zoomLevel, range: 1.5...8, step: 0.5, format: ZoomMath.text)
             }
             Section {
                 LabeledContent("Save screenshots to") {

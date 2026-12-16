@@ -163,8 +163,11 @@ public struct ExtrasSettings: Codable, Equatable {
     public var spotlightShape: SpotlightShape = .circle
     public var spotlightSize = 220.0
     public var spotlightDim = 0.6
+    /// Unused since the magnifier and zoom split. Kept so older saved settings still load.
     public var zoomMode: ZoomMode = .lens
+    /// Whole-screen zoom level.
     public var zoomLevel = 2.0
+    public var magnifierLevel = 2.0
     public var zoomSize = 320.0
     public var zoomShape: ZoomShape = .circle
     public var zoomBorder = true

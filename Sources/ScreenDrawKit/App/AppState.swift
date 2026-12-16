@@ -15,7 +15,10 @@ public final class AppState: ObservableObject {
         didSet { HitTest.shapesHitInside = whiteboardOn }
     }
     @Published public var spotlightOn = false
+    /// Zoom or the magnifier is on.
     @Published public var zoomOn = false
+    /// The magnifier (not whole-screen zoom) is the one on.
+    @Published public var magnifierOn = false
     /// The Screen Recording setup is on screen. Clicks pass through the drawing layer so you
     /// can use the dialog and System Settings without holding Fn.
     @Published public var permissionSetup = false

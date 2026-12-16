@@ -49,7 +49,7 @@ swift run ScreenDrawSelfTest
 ## Permissions
 
 Annotation, the cursor highlight, the whiteboard and spotlight need no permission.
-Zoom and screenshots need Screen Recording. The first time you use one, Screen Draw opens the Screen Recording page in System Settings and shows a card with its icon: drag the icon into the list, turn it on, then click Reopen Screen Draw on the card.
+The magnifier, zoom and screenshots need Screen Recording. The first time you use one, Screen Draw opens the Screen Recording page in System Settings and shows a card with its icon: drag the icon into the list, turn it on, then click Reopen Screen Draw on the card.
 
 If holding Fn opens the emoji picker, open System Settings > Keyboard and set "Press 🌐 key to" to "Do Nothing".
 
@@ -66,10 +66,11 @@ These work in any app. Change them in Settings > Shortcuts.
 | Toggle toolbar | ⌥⇧T |
 | Whiteboard | ⌥⇧W |
 | Spotlight | ⌥⇧S |
+| Magnifier | ⌥⇧M |
 | Zoom | ⌥⇧Z |
 | Click-through mode | ⌥⇧I |
 
-Every other action can get a global shortcut too: start, stop, wider, thinner, set width, undo, redo, clear, toggle fade, every tool and color, spotlight bigger and smaller, zoom in, zoom out, zoom mode, save screenshot and copy screenshot. They ship unassigned.
+Every other action can get a global shortcut too: start, stop, wider, thinner, set width, undo, redo, clear, toggle fade, every tool and color, spotlight bigger and smaller, magnify more, magnify less, switch magnifier and zoom, save screenshot and copy screenshot. They ship unassigned.
 
 Pressing ⌥⇧D with the pointer on another display moves drawing to that display instead of stopping.
 
@@ -131,12 +132,15 @@ Tablet pressure works with Wacom, XP-Pen and Apple Pencil over Sidecar.
 
 On the board, Esc first clears the selection. Press it again to leave.
 
-## Spotlight, zoom and screenshots
+## Spotlight, magnifier, zoom and screenshots
 
 - **Spotlight (⌥⇧S)** dims everything except a circle, rounded rectangle or squircle around the pointer. Set the size and dim in Settings > More tools.
-- **Zoom (⌥⇧Z)** shows a magnifier that follows the pointer, or zooms the whole screen.
-  - Whole screen starts at the pointer and stays put. Pinch or ⌘ + scroll to zoom toward the pointer. Scroll, or drag with the mouse, to move around.
-  - Esc exits, and so does zooming all the way out. ⌥⇧Z works too. A label at the top shows the level and "Esc to exit" for a moment.
+- **Magnifier (⌥⇧M)** is a glass that follows the pointer.
+  - While it's on, ⌃[ and ⌃] make it smaller and bigger, and ⌃− and ⌃= magnify less and more. Screen Draw only takes those keys while the magnifier is on.
+  - While you're drawing, ⌘ + scroll changes how much it magnifies.
+- **Zoom (⌥⇧Z)** zooms the whole screen. Pressing ⌥⇧Z while the magnifier is on switches straight to zoom, and ⌥⇧M switches back.
+  - It starts at the pointer and stays put. Pinch or ⌘ + scroll to zoom toward the pointer. Scroll, or drag with the mouse, to move around.
+  - Esc exits, and so does ⌥⇧Z. Zooming all the way out stops at 100%. A label at the top shows the level and "Esc to exit" for a moment.
   - You can keep drawing while zoomed: marks grow with it and land under the pen. While a drawing tool is on, dragging draws; scroll still moves around.
   - Set the level, view size, shape, border and dim in Settings > More tools.
 - **Screenshots**: S while drawing saves the display, drawings included, to a folder you pick once. The copy shortcut puts it on the clipboard instead. The toolbar and cursor highlight are left out.
@@ -163,6 +167,7 @@ Every action runs from a `screendraw://` link, so Stream Deck, Raycast and Short
 | `screendraw://toolbar` | Show or hide the toolbar |
 | `screendraw://whiteboard` | Whiteboard on or off |
 | `screendraw://spotlight` | Spotlight on or off |
+| `screendraw://magnifier` | Magnifier on or off |
 | `screendraw://zoom` | Zoom on or off |
 | `screendraw://select` | Select tool | | `screendraw://pen` | Pen |
 | `screendraw://line` | Line |
@@ -184,9 +189,9 @@ Every action runs from a `screendraw://` link, so Stream Deck, Raycast and Short
 | `screendraw://fade` | Fade on or off |
 | `screendraw://spotlight-bigger` | Spotlight bigger |
 | `screendraw://spotlight-smaller` | Spotlight smaller |
-| `screendraw://zoom-in` | Zoom in |
-| `screendraw://zoom-out` | Zoom out |
-| `screendraw://zoom-mode` | Switch between magnifier and whole screen |
+| `screendraw://zoom-in` | Magnify more (zoom in while zoomed) |
+| `screendraw://zoom-out` | Magnify less (zoom out while zoomed) |
+| `screendraw://zoom-mode` | Switch between the magnifier and zoom |
 | `screendraw://screenshot` | Save a screenshot with drawings |
 | `screendraw://screenshot-copy` | Copy a screenshot with drawings |
 | `screendraw://settings` | Open Settings |
@@ -219,7 +224,8 @@ Use `open -g` so the link does not bring Screen Draw to the front.
 **More tools**
 - Whiteboard: board color. The look, fill, arrow style and grid are on the board's toolbar row.
 - Spotlight: shape, size, dim.
-- Zoom: magnifier or whole screen, level, magnifier size and shape, border, dim outside.
+- Magnifier: magnification, size, shape, dim outside.
+- Zoom: level.
 - Screenshot folder.
 
 **Shortcuts**
@@ -228,9 +234,9 @@ Use `open -g` so the link does not bring Screen Draw to the front.
 
 ## Toolbar and menu
 
-The toolbar's right end has buttons for Whiteboard, Cursor highlight, Spotlight, Zoom and Click-through mode (each lights up while on), and a gear for Settings. Hover any button for its name and shortcut.
+The toolbar's right end has buttons for Whiteboard, Cursor highlight, Spotlight, Magnifier, Zoom and Click-through mode (each lights up while on), and a gear for Settings. Hover any button for its name and shortcut.
 
-Menu bar icon and Dock menu: Annotate screen, Whiteboard, Cursor highlight, Spotlight, Zoom (each flips to "Turn off …" when on), Clear, Show or hide toolbar, Settings, Quit.
+Menu bar icon and Dock menu: Annotate screen, Whiteboard, Cursor highlight, Spotlight, Magnifier, Zoom (each flips to "Turn off …" when on), Clear, Show or hide toolbar, Settings, Quit.
 
 ## Website
 

@@ -73,7 +73,8 @@ final class ZoomWindow: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         animationBehavior = .none
-        sharingType = .none
+        // Hidden from screen capture so it never magnifies itself. A debug switch shows it in screenshots.
+        sharingType = ProcessInfo.processInfo.environment["SCREENDRAW_SHOW_ZOOM"] == nil ? .none : .readOnly
         let v = ZoomInputView(frame: CGRect(origin: .zero, size: frame.size))
         v.wantsLayer = true
         root.isGeometryFlipped = true
@@ -115,6 +116,20 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     private let lens = CALayer()
     private let image = CALayer()
     private let border = CAShapeLayer()
+    // The magnifier's glass: shadow under it, darkened edges inside, a glare, a lit rim and a hairline.
+    private let glassShadow = CALayer()
+    private let innerShade = CAShapeLayer()
+    private let glare = CAGradientLayer()
+    private let glareMask = CAShapeLayer()
+    private let rim = CAGradientLayer()
+    private let rimMask = CAShapeLayer()
+    private let hairline = CAShapeLayer()
+    private let lensBadge = CALayer()
+    private let lensBadgeText = CATextLayer()
+    private var lensBadgeHide: DispatchWorkItem?
+    private var lensKeys: [UInt32] = []
+    /// Which one the shortcut asked for: the magnifier or whole-screen zoom.
+    private var activeMode: ZoomMode = .lens
     private var stream: SCStream?
     private var displayID: CGDirectDisplayID?
     private var starting = false
@@ -130,7 +145,43 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         image.magnificationFilter = .linear
         border.fillColor = nil
         lens.addSublayer(image)
-        for l in [dim, lens, border, badge] { window.root.addSublayer(l) }
+        glassShadow.shadowColor = NSColor.black.cgColor
+        glassShadow.shadowOpacity = 0.45
+        glassShadow.shadowRadius = 22
+        glassShadow.shadowOffset = CGSize(width: 0, height: 10)
+        innerShade.fillRule = .evenOdd
+        innerShade.fillColor = NSColor.black.cgColor
+        innerShade.shadowColor = NSColor.black.cgColor
+        innerShade.shadowOpacity = 0.55
+        innerShade.shadowRadius = 16
+        innerShade.shadowOffset = .zero
+        lens.addSublayer(innerShade)
+        glare.colors = [NSColor.white.withAlphaComponent(0.16).cgColor, NSColor.white.withAlphaComponent(0).cgColor]
+        glare.startPoint = CGPoint(x: 0.5, y: 0)
+        glare.endPoint = CGPoint(x: 0.5, y: 1)
+        glare.mask = glareMask
+        lens.addSublayer(glare)
+        rim.colors = [NSColor.white.withAlphaComponent(0.95).cgColor, NSColor.white.withAlphaComponent(0.22).cgColor,
+                      NSColor.white.withAlphaComponent(0.55).cgColor]
+        rim.locations = [0, 0.55, 1]
+        rim.startPoint = CGPoint(x: 0.5, y: 0)
+        rim.endPoint = CGPoint(x: 0.5, y: 1)
+        rimMask.fillColor = nil
+        rimMask.strokeColor = NSColor.white.cgColor
+        rimMask.lineWidth = 2.5
+        rim.mask = rimMask
+        hairline.fillColor = nil
+        hairline.strokeColor = NSColor.black.withAlphaComponent(0.35).cgColor
+        hairline.lineWidth = 1
+        lensBadge.backgroundColor = NSColor(white: 0.1, alpha: 0.85).cgColor
+        lensBadge.cornerRadius = 12
+        lensBadge.opacity = 0
+        lensBadgeText.fontSize = 12
+        lensBadgeText.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        lensBadgeText.foregroundColor = NSColor.white.cgColor
+        lensBadgeText.alignmentMode = .center
+        lensBadge.addSublayer(lensBadgeText)
+        for l in [dim, glassShadow, lens, rim, hairline, border, badge, lensBadge] { window.root.addSublayer(l) }
         badge.backgroundColor = NSColor(white: 0.1, alpha: 0.85).cgColor
         badge.cornerRadius = 14
         badge.isHidden = true
@@ -146,6 +197,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         CanvasView.zoomScroll = { [weak self] e in self?.scroll(e) }
         CanvasView.zoomMagnify = { [weak self] e in self?.magnify(e) }
+        CanvasView.lensScroll = { [weak self] e in self?.lensScroll(e) ?? false }
     }
 
     // MARK: whole-screen zoom controls
@@ -200,6 +252,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
             image.frame = lens.bounds
             border.path = nil
             dim.path = nil
+            hideGlass()
         }
         window.ignoresMouseEvents = false
         if escKey == nil {
@@ -250,8 +303,82 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         AppController.shared.effects.pointerListeners.append { [weak self] p in self?.follow(p) }
     }
 
-    func toggle() {
-        if state.zoomOn { stop() } else { ScreenCapturePermission.ensure { [weak self] in self?.start() } }
+    /// The magnifier and zoom each have a shortcut. Pressing one while the other is on switches over.
+    func toggle(_ mode: ZoomMode) {
+        if state.zoomOn {
+            if activeMode == mode { stop() } else { activeMode = mode; restartForMode() }
+            return
+        }
+        activeMode = mode
+        ScreenCapturePermission.ensure { [weak self] in self?.start() }
+    }
+
+    // MARK: magnifier controls
+
+    private var lensActive: Bool { state.zoomOn && capturedMode == .lens }
+
+    /// ⌃[ ⌃] resize the glass, ⌃− ⌃= change how much it magnifies. Only claimed while the magnifier is on.
+    private func addLensKeys() {
+        guard lensKeys.isEmpty else { return }
+        let ctrl = UInt32(controlKey)
+        let keys: [(Int, () -> Void)] = [
+            (kVK_ANSI_LeftBracket, { [weak self] in self?.resizeLens(by: -40) }),
+            (kVK_ANSI_RightBracket, { [weak self] in self?.resizeLens(by: 40) }),
+            (kVK_ANSI_Minus, { [weak self] in self?.stepLens(up: false) }),
+            (kVK_ANSI_Equal, { [weak self] in self?.stepLens(up: true) }),
+        ]
+        lensKeys = keys.compactMap { HotKeyCenter.shared.addTemporary(keyCode: UInt32($0.0), modifiers: ctrl, handler: $0.1) }
+    }
+
+    private func removeLensKeys() {
+        lensKeys.forEach { HotKeyCenter.shared.removeTemporary($0) }
+        lensKeys = []
+    }
+
+    private func resizeLens(by d: Double) {
+        guard lensActive else { return }
+        store.settings.extras.zoomSize = min(max(store.settings.extras.zoomSize + d, 120), 800)
+        follow(NSEvent.mouseLocation)
+    }
+
+    private func stepLens(up: Bool) {
+        guard lensActive else { return }
+        setLensLevel(ZoomMath.step(store.settings.extras.magnifierLevel, up: up))
+    }
+
+    /// ⌘-scroll while drawing. Returns false when the magnifier isn't on, so the scroll goes elsewhere.
+    private func lensScroll(_ e: NSEvent) -> Bool {
+        guard lensActive else { return false }
+        let dy = e.hasPreciseScrollingDeltas ? e.scrollingDeltaY : e.scrollingDeltaY * 6
+        setLensLevel(store.settings.extras.magnifierLevel * Double(exp(dy * 0.012)))
+        return true
+    }
+
+    private func setLensLevel(_ l: Double) {
+        let level = min(max(l, 1.5), 8)
+        store.settings.extras.magnifierLevel = level
+        follow(NSEvent.mouseLocation)
+        showLensBadge(ZoomMath.text((level * 10).rounded() / 10))
+    }
+
+    private func showLensBadge(_ text: String) {
+        lensBadgeHide?.cancel()
+        let w = CGFloat(text.count) * 7.5 + 22
+        Motion.instant {
+            lensBadge.frame = CGRect(x: lens.frame.midX - w / 2, y: lens.frame.maxY + 12, width: w, height: 24)
+            lensBadgeText.frame = CGRect(x: 0, y: 5, width: w, height: 16)
+            lensBadgeText.string = text
+            lensBadgeText.contentsScale = window.backingScaleFactor
+            lensBadge.opacity = 1
+        }
+        let hide = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            CATransaction.begin(); CATransaction.setAnimationDuration(0.3)
+            self.lensBadge.opacity = 0
+            CATransaction.commit()
+        }
+        lensBadgeHide = hide
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: hide)
     }
 
     func changeLevel(up: Bool) {
@@ -259,15 +386,13 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
             zoom(by: CGFloat(ZoomMath.step(Double(fullLevel), up: up)) / fullLevel, at: NSEvent.mouseLocation)
             return
         }
-        store.settings.extras.zoomLevel = ZoomMath.step(store.settings.extras.zoomLevel, up: up)
-        AppController.shared.toast("Zoom \(ZoomMath.text(store.settings.extras.zoomLevel))")
-        if !state.zoomOn { toggle() } else { follow(NSEvent.mouseLocation) }
+        if lensActive { stepLens(up: up); return }
+        store.settings.extras.magnifierLevel = ZoomMath.step(store.settings.extras.magnifierLevel, up: up)
+        toggle(.lens)
     }
 
     func switchMode() {
-        store.settings.extras.zoomMode = store.settings.extras.zoomMode == .lens ? .fullScreen : .lens
-        AppController.shared.toast(store.settings.extras.zoomMode.title)
-        if !state.zoomOn { toggle() } else { restartForMode() }
+        toggle(state.zoomOn && activeMode == .lens ? .fullScreen : .lens)
     }
 
     /// Whole-screen zoom sits under the drawing layer, so you can draw on the magnified screen.
@@ -299,13 +424,16 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
 
     func start() {
         state.zoomOn = true
+        state.magnifierOn = activeMode == .lens
         AppController.shared.effects.refresh()
         restart(on: OverlayManager.screenUnderPointer() ?? NSScreen.main)
     }
 
     func stop() {
         endFull()
+        removeLensKeys()
         state.zoomOn = false
+        state.magnifierOn = false
         stream?.stopCapture { _ in }
         stream = nil
         displayID = nil
@@ -319,8 +447,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     /// Settings changed while zooming.
     func apply() {
         guard state.zoomOn else { return }
-        if capturedMode != nil, capturedMode != store.settings.extras.zoomMode { restartForMode() }
-        else if fullScreenActive {
+        if fullScreenActive {
             let want = CGFloat(store.settings.extras.zoomLevel)
             if abs(want - fullLevel) > 0.25 {
                 let c = NSPoint(x: window.frame.midX, y: window.frame.midY)
@@ -337,8 +464,10 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         endFull()
         clearCanvasZoom()
         displayID = id
-        let mode = store.settings.extras.zoomMode
+        let mode = activeMode
         capturedMode = mode
+        state.magnifierOn = mode == .lens
+        if mode == .lens { addLensKeys() } else { removeLensKeys() }
         window.level = mode == .fullScreen ? NSWindow.Level(rawValue: WindowLevels.canvas.rawValue - 1) : WindowLevels.zoom
         window.fit(screen)
         Motion.instant { image.contents = nil }
@@ -368,7 +497,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
                 self.stream = s
             } catch {
                 self.stop()
-                AppController.shared.toast("Zoom needs Screen Recording permission")
+                AppController.shared.toast((mode == .lens ? "The magnifier" : "Zoom") + " needs Screen Recording permission")
             }
         }
     }
@@ -389,9 +518,18 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
             MainActor.assumeIsolated {
                 guard self.state.zoomOn else { return }
                 self.stop()
-                AppController.shared.toast("Zoom stopped")
+                AppController.shared.toast(self.activeMode == .lens ? "Magnifier stopped" : "Zoom stopped")
             }
         }
+    }
+
+    private func hideGlass() {
+        glassShadow.shadowPath = nil
+        innerShade.path = nil
+        glareMask.path = nil
+        rimMask.path = nil
+        hairline.path = nil
+        lensBadge.opacity = 0
     }
 
     private func follow(_ p: NSPoint) {
@@ -406,7 +544,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         let ex = store.settings.extras
         let size = window.frame.size
         let local = window.local(p)
-        let level = CGFloat(ex.zoomLevel)
+        let level = CGFloat(ex.magnifierLevel)
         Motion.instant {
             let v = CGFloat(ex.zoomSize)
             let frame = CGRect(x: local.x - v / 2, y: local.y - v / 2, width: v, height: v)
@@ -421,13 +559,26 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
             let src = ZoomMath.lensSource(pointer: local, screen: size, viewSize: v, level: level)
             image.contentsRect = ZoomMath.contentsRect(src, screen: size)
             var t = CGAffineTransform(translationX: frame.minX, y: frame.minY)
-            border.path = ex.zoomBorder ? shape.copy(using: &t) : nil
-            border.strokeColor = NSColor.white.withAlphaComponent(0.9).cgColor
-            border.lineWidth = 3
-            border.shadowOpacity = 0.35
-            border.shadowRadius = 8
-            border.shadowOffset = .zero
-            border.shadowColor = NSColor.black.cgColor
+            let placed = shape.copy(using: &t)
+            border.path = nil
+            glassShadow.frame = frame
+            glassShadow.shadowPath = shape
+            let outside = CGMutablePath()
+            outside.addRect(CGRect(origin: .zero, size: frame.size).insetBy(dx: -60, dy: -60))
+            outside.addPath(shape)
+            innerShade.frame = lens.bounds
+            innerShade.path = outside
+            glare.frame = CGRect(x: v * 0.2, y: v * 0.06, width: v * 0.6, height: v * 0.3)
+            glareMask.path = CGPath(ellipseIn: glare.bounds, transform: nil)
+            rim.frame = frame
+            rimMask.path = ex.zoomShape == .circle
+                ? CGPath(ellipseIn: CGRect(origin: .zero, size: frame.size).insetBy(dx: 1.25, dy: 1.25), transform: nil)
+                : CGPath(roundedRect: CGRect(origin: .zero, size: frame.size).insetBy(dx: 1.25, dy: 1.25),
+                         cornerWidth: 21, cornerHeight: 21, transform: nil)
+            hairline.path = placed
+            if lensBadge.opacity > 0 {
+                lensBadge.frame.origin = CGPoint(x: frame.midX - lensBadge.frame.width / 2, y: frame.maxY + 12)
+            }
             if ex.zoomDim {
                 let d = CGMutablePath()
                 d.addRect(CGRect(origin: .zero, size: size))

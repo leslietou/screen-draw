@@ -212,6 +212,7 @@ public final class CanvasView: NSView {
     public override func scrollWheel(with event: NSEvent) {
         if textEditor.isEditing { textEditor.scroll(event) }
         else if screenZoom != nil { Self.zoomScroll?(event) }
+        else if event.modifierFlags.contains(.command), Self.lensScroll?(event) == true {}
         else if onBoard {
             if event.modifierFlags.contains(.command) {
                 let dy = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 6
@@ -235,6 +236,8 @@ public final class CanvasView: NSView {
     /// While the whole screen is zoomed, scroll and pinch on the canvas move or zoom the view.
     static var zoomScroll: ((NSEvent) -> Void)?
     static var zoomMagnify: ((NSEvent) -> Void)?
+    /// ⌘-scroll while the magnifier is on. Returns false when it isn't on.
+    static var lensScroll: ((NSEvent) -> Bool)?
 
     public override func flagsChanged(with event: NSEvent) {
         AppController.shared.modifiers.update(event.modifierFlags)
