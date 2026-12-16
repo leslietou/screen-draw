@@ -52,7 +52,7 @@ Pressing ⌥⇧D with the pointer on another display moves drawing to that displ
 | H | Highlighter |
 | L | Line |
 | A | Arrow |
-| R | Rectangle |
+| V | Select (click to select, drag to move) | | R | Rectangle |
 | C or O | Ellipse |
 | T | Text |
 | E | Eraser (removes whole marks) |
@@ -77,7 +77,8 @@ Modifiers while drawing:
 - **Shift**: straight line at 45 degree steps, perfect square, perfect circle, straight highlighter.
 - **Option**: semi-transparent fill for rectangle and ellipse.
 - **Control**: keep this mark. It never fades.
-- **⌘ click or drag**: select marks. Drag a selection to move it. ⇧⌘ click adds to the selection.
+- **Select tool (V)**, the arrow at the start of the toolbar: click a mark to select it, drag empty space to select several, drag a selection to move it.
+- **⌘ click or drag**: select marks. Drag a selection to move it. ⇧⌘ click adds to the selection. Works with any tool.
 - **Hold Fn**: click through to the app below (advance slides, pause video). Release to draw again.
 - **Scroll while typing**: resize the text.
 
@@ -134,7 +135,7 @@ Every action runs from a `screendraw://` link, so Stream Deck, Raycast and Short
 | `screendraw://whiteboard` | Whiteboard on or off |
 | `screendraw://spotlight` | Spotlight on or off |
 | `screendraw://zoom` | Zoom on or off |
-| `screendraw://pen` | Pen |
+| `screendraw://select` | Select tool | | `screendraw://pen` | Pen |
 | `screendraw://line` | Line |
 | `screendraw://arrow` | Arrow |
 | `screendraw://rectangle` | Rectangle |

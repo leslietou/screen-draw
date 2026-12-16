@@ -101,7 +101,7 @@ public final class CanvasView: NSView {
     public override var isOpaque: Bool { false }
 
     public override func resetCursorRects() {
-        addCursorRect(bounds, cursor: .crosshair)
+        addCursorRect(bounds, cursor: SettingsStore.shared.settings.drawing.tool == .select ? .arrow : .crosshair)
     }
 
     /// Whole-screen zoom: the part of the model on screen (top-left origin) and its magnification.

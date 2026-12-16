@@ -245,4 +245,21 @@ func canvasSuite() {
         h.view.setBoard(nil)
         check(h.view.zoom == nil)
     }
+
+    run("select tool: V, then plain clicks select and drags move, and nothing is drawn") {
+        h.key(kVK_ANSI_R, "r")
+        h.drag([CGPoint(x: 300, y: 300), CGPoint(x: 400, y: 380)])
+        let box = h.doc.marks.last!.id
+        h.key(kVK_ANSI_V, "v")
+        check(SettingsStore.shared.settings.drawing.tool == .select)
+        let count = h.doc.marks.count
+        h.drag([CGPoint(x: 300, y: 340), CGPoint(x: 340, y: 360)])
+        check(h.doc.marks.count == count, "no new mark")
+        check(h.doc.selection == [box], "clicked shape is selected")
+        if let m = h.doc.mark(box) { check(abs(m.points[0].x - 340) < 1, "moved to \(m.points[0].x)") }
+        // Dragging empty space draws a selection box.
+        h.drag([CGPoint(x: 10, y: 10), CGPoint(x: 600, y: 590)])
+        check(h.doc.selection.count == h.doc.marks.count)
+        h.key(kVK_ANSI_P, "p")
+    }
 }

@@ -42,7 +42,7 @@ struct ToolbarView: View {
     }
 
     private let tools: [(Tool, Action)] = [
-        (.pen, .pen), (.highlighter, .highlighter), (.line, .line), (.arrow, .arrow),
+        (.select, .select), (.pen, .pen), (.highlighter, .highlighter), (.line, .line), (.arrow, .arrow),
         (.rectangle, .rectangle), (.ellipse, .ellipse), (.text, .text), (.eraser, .eraser),
     ]
 

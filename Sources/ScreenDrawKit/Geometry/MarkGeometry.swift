@@ -38,7 +38,7 @@ public enum MarkGeometry {
             return ShapePaths.diamond(start(pts), end(pts))
         case .text:
             return CGPath(rect: textRect(mark), transform: nil)
-        case .eraser:
+        case .eraser, .select:
             return CGMutablePath()
         }
     }

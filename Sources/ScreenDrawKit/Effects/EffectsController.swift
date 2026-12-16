@@ -46,7 +46,7 @@ public final class EffectsController {
 
     private var haloSettings: HaloSettings { store.settings.halo }
     private var indicatorWanted: Bool {
-        state.annotating && state.catchingMouse && store.settings.general.showToolIndicator && !state.textEditing
+        state.annotating && state.catchingMouse && store.settings.general.showToolIndicator && !state.textEditing && store.settings.drawing.tool != .select
     }
 
     /// Only the display you're drawing on draws, so the tool badge shows only there.

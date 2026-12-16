@@ -58,8 +58,8 @@ public final class ToolController {
         }
         if e.clickCount == 2, app.whiteboardDoubleClick(at: p, in: view) { return }
 
-        // Cmd: select and move.
-        if f.contains(.command) {
+        // Cmd, or the select tool: select and move.
+        if f.contains(.command) || drawing.tool == .select {
             if let hit = HitTest.topMark(in: doc.marks, at: p) {
                 var sel = app.expandGroup(Set([hit.id]), in: doc)
                 if f.contains(.shift) { sel.formSymmetricDifference(doc.selection) }
@@ -103,6 +103,8 @@ public final class ToolController {
         case .eraser:
             drag = .erase([])
             erase(at: p)
+        case .select:
+            app.pauseFade(false)
         }
     }
 

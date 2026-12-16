@@ -3,6 +3,8 @@ import Foundation
 
 public enum Tool: String, Codable, CaseIterable {
     case pen, line, arrow, rectangle, ellipse, diamond, text, highlighter, eraser
+    /// Not a mark: clicks select and drags move.
+    case select
 
     /// Closed shapes that can hold a label and take arrow bindings.
     public var isShape: Bool { self == .rectangle || self == .ellipse || self == .diamond }
@@ -19,6 +21,7 @@ public enum Tool: String, Codable, CaseIterable {
         case .text: return "Text"
         case .highlighter: return "Highlighter"
         case .eraser: return "Eraser"
+        case .select: return "Select"
         }
     }
 
@@ -34,6 +37,7 @@ public enum Tool: String, Codable, CaseIterable {
         case .text: return "textformat"
         case .highlighter: return "highlighter"
         case .eraser: return "eraser"
+        case .select: return "cursorarrow"
         }
     }
 }

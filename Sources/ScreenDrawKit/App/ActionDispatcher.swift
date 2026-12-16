@@ -186,6 +186,10 @@ public final class AppController {
     func setTool(_ tool: Tool) {
         if overlay.activeCanvas?.textEditor.isEditing == true, tool != .text { overlay.activeCanvas?.textEditor.commit() }
         settings.drawing.tool = tool
+        if let c = overlay.activeCanvas {
+            c.window?.invalidateCursorRects(for: c)
+            if state.annotating { (tool == .select ? NSCursor.arrow : NSCursor.crosshair).set() }
+        }
     }
 
     // MARK: annotation on and off

@@ -11,7 +11,7 @@ public enum Action: String, CaseIterable, Codable {
     case toolbar
     case whiteboard, spotlight, zoom
     // Drawing
-    case pen, line, arrow, rectangle, ellipse, diamond, text, highlighter, eraser
+    case select, pen, line, arrow, rectangle, ellipse, diamond, text, highlighter, eraser
     case color1, color2, color3, color4, color5, gradient
     case wider, thinner, width
     case undo, redo, clear, fade
@@ -36,6 +36,7 @@ public enum Action: String, CaseIterable, Codable {
         case .whiteboard: return "Whiteboard"
         case .spotlight: return "Spotlight"
         case .zoom: return "Zoom"
+        case .select: return "Select"
         case .pen: return "Pen"
         case .line: return "Line"
         case .arrow: return "Arrow"
@@ -83,6 +84,7 @@ public enum Action: String, CaseIterable, Codable {
 
     public var tool: Tool? {
         switch self {
+        case .select: return .select
         case .pen: return .pen
         case .line: return .line
         case .arrow: return .arrow
@@ -126,6 +128,7 @@ public enum Action: String, CaseIterable, Codable {
     public var defaultDrawKey: KeyCombo? {
         let code: Int?
         switch self {
+        case .select: code = kVK_ANSI_V
         case .pen: code = kVK_ANSI_P
         case .line: code = kVK_ANSI_L
         case .arrow: code = kVK_ANSI_A
