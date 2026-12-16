@@ -590,7 +590,8 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
    top-left corner as you scroll (app.js, brandFollow). On phones it stays in the hero and
    scrolls away, since the pinned Mac screen needs the top of the viewport. */
 .brand {
-  position: fixed; top: 20px; left: 24px; z-index: 30;
+  /* Same left edge as the step text (.tour padding). */
+  position: fixed; top: 20px; left: clamp(24px, 4vw, 72px); z-index: 30;
   display: inline-flex; align-items: center; gap: 12px;
   color: var(--fg); text-decoration: none;
   font-weight: 650; font-size: 18px; letter-spacing: -0.015em;
