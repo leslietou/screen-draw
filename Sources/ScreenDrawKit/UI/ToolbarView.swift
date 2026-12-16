@@ -82,8 +82,8 @@ struct ToolbarView: View {
                        selected: state.zoomOn) { perform(.zoom) }
             ToolButton(symbol: "cursorarrow.click.2",
                        label: (store.settings.general.interactiveMode
-                               ? "Interactive mode on: clicks reach your apps, \(switchKey) to draw. Turn off"
-                               : "Interactive mode: let clicks reach your apps") + keys(.interactive),
+                               ? "Click-through mode on: clicks reach your apps, \(switchKey) to draw. Turn off"
+                               : "Click-through mode: let clicks reach your apps") + keys(.interactive),
                        selected: store.settings.general.interactiveMode, hint: hint(.interactive)) { perform(.interactive) }
             ToolButton(symbol: "gearshape", label: "Settings (⌘,)", selected: false) { perform(.settings) }
             Spacer().frame(width: 14)
@@ -109,11 +109,11 @@ struct ToolbarView: View {
             .accessibilityLabel("Drawing tools are paused. \(text)")
     }
 
-    /// Interactive mode: how to draw. Draw mode with the switch key held: let go to draw again.
+    /// Click-through mode: how to draw. Draw mode with the switch key held: let go to draw again.
     private var wakeText: String {
         if store.settings.general.interactiveMode {
             let a = switchKey
-            return "Interactive mode enabled. " + a.prefix(1).uppercased() + a.dropFirst() + " to draw"
+            return "Click-through mode on. " + a.prefix(1).uppercased() + a.dropFirst() + " to draw"
         }
         switch store.settings.general.switchKey {
         case .fn: return "Let go of Fn to draw"

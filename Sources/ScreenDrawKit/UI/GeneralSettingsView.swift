@@ -14,7 +14,7 @@ struct GeneralSettingsView: View {
                 Picker("Switch key", selection: $store.settings.general.switchKey) {
                     ForEach(SwitchKey.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                Text("While you're drawing, \(store.settings.general.switchKey.action) to click your apps instead. In interactive mode it works the other way: clicks reach your apps, and \(store.settings.general.switchKey.action) to draw. Turn interactive mode on and off from the toolbar.")
+                Text("While you're drawing, \(store.settings.general.switchKey.action) to click your apps instead. In click-through mode it works the other way: clicks reach your apps, and \(store.settings.general.switchKey.action) to draw. Turn click-through mode on and off from the toolbar.")
                     .font(.callout).foregroundStyle(.secondary)
                 if store.settings.general.switchKey != .fn {
                     Text("Caps Lock also types capitals while it's on.").font(.callout).foregroundStyle(.secondary)

@@ -28,7 +28,7 @@ public enum Action: String, CaseIterable, Codable {
         case .toggle: return "Annotate screen"
         case .start: return "Start annotating"
         case .stop: return "Stop annotating"
-        case .interactive: return "Interactive mode"
+        case .interactive: return "Click-through mode"
         case .halo: return "Cursor highlight"
         case .haloBigger: return "Cursor highlight bigger"
         case .haloSmaller: return "Cursor highlight smaller"
@@ -118,7 +118,7 @@ public enum Action: String, CaseIterable, Codable {
         case .whiteboard: return .optShift(kVK_ANSI_W)
         case .spotlight: return .optShift(kVK_ANSI_S)
         case .zoom: return .optShift(kVK_ANSI_Z)
-        // Interactive mode hands the keyboard to your apps, so I can't turn it off. This can.
+        // Click-through mode hands the keyboard to your apps, so I can't turn it off. This can.
         case .interactive: return .optShift(kVK_ANSI_I)
         case .haloBigger: return .optShift(kVK_ANSI_Equal)
         case .haloSmaller: return .optShift(kVK_ANSI_Minus)

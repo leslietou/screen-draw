@@ -608,12 +608,12 @@
         moveCursor([1290, 856], [520, 372], seg(t, 0, 0.25));
         drawWithCursor("check", easeInOut(seg(t, 0.28, 0.6)));
       } },
-    { say: "Or flip it with <kbd>I</kbd> for interactive mode.\nClick as usual, hold <kbd>fn</kbd> to draw.", keys: [[0.05, K("i")]],
+    { say: "Or flip it with <kbd>I</kbd> for click-through mode.\nClick as usual, hold <kbd>fn</kbd> to draw.", keys: [[0.05, K("i")]],
       run(t) {
         slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1); fillRect.setAttribute("opacity", 1);
         state.cursorMode = t > 0.1 ? "pointer" : "draw"; state.color = C.green;
         moveCursor([625, 318], [900, 430], seg(t, 0.1, 0.7));
-        if (t > 0.1) showToast("Interactive mode on", Math.min(seg(t, 0.1, 0.2), 1 - seg(t, 0.8, 0.95)));
+        if (t > 0.1) showToast("Click-through mode on", Math.min(seg(t, 0.1, 0.2), 1 - seg(t, 0.8, 0.95)));
       } },
 
     // 5. Fade

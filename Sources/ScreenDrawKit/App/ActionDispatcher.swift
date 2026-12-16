@@ -116,7 +116,7 @@ public final class AppController {
         case .interactive:
             settings.general.interactiveMode.toggle()
             let how = settings.general.switchKey.action
-            toast(settings.general.interactiveMode ? "Interactive mode: \(how) to draw" : "Draw mode: \(how) to click through")
+            toast(settings.general.interactiveMode ? "Click-through mode: \(how) to draw" : "Draw mode: \(how) to click through")
             updateInputMode()
         case .halo:
             settings.halo.enabled.toggle()

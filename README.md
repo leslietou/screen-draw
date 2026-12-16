@@ -67,7 +67,7 @@ These work in any app. Change them in Settings > Shortcuts.
 | Whiteboard | ⌥⇧W |
 | Spotlight | ⌥⇧S |
 | Zoom | ⌥⇧Z |
-| Interactive mode | ⌥⇧I |
+| Click-through mode | ⌥⇧I |
 
 Every other action can get a global shortcut too: start, stop, wider, thinner, set width, undo, redo, clear, toggle fade, every tool and color, spotlight bigger and smaller, zoom in, zoom out, zoom mode, save screenshot and copy screenshot. They ship unassigned.
 
@@ -90,7 +90,7 @@ Pressing ⌥⇧D with the pointer on another display moves drawing to that displ
 | [ and ] | Thinner and wider |
 | W | Preset width |
 | F | Fade on or off |
-| I | Interactive mode on or off |
+| I | Click-through mode on or off |
 | D | Diamond |
 | S | Save a screenshot to your chosen folder |
 | Esc | Stop drawing (commits text first) |
@@ -144,7 +144,7 @@ On the board, Esc first clears the selection. Press it again to leave.
 ## Modes
 
 - **Draw mode** (default): the screen under the pointer catches the mouse. Other displays stay usable. Hold Fn to click through.
-- **Interactive mode**: clicks, scrolling and typing reach your apps while drawings stay visible. Hold Fn to draw. The menu bar stays usable. Since your typing goes to your apps, I can't turn it off: press ⌥⇧I, or the toolbar button.
+- **Click-through mode**: clicks, scrolling and typing reach your apps while drawings stay visible. Hold Fn to draw. The menu bar stays usable. Since your typing goes to your apps, I can't turn it off: press ⌥⇧I, or the toolbar button.
 - **Caps Lock option**: set the switch key to Caps Lock and it works like a held Fn, as a press-once switch.
 
 ## URL actions
@@ -156,7 +156,7 @@ Every action runs from a `screendraw://` link, so Stream Deck, Raycast and Short
 | `screendraw://toggle` | Annotate screen on or off |
 | `screendraw://start` | Start annotating |
 | `screendraw://stop` | Stop annotating |
-| `screendraw://interactive` | Interactive mode on or off |
+| `screendraw://click-through` | Click-through mode on or off |
 | `screendraw://halo` | Cursor highlight on or off |
 | `screendraw://halo-bigger` | Cursor highlight bigger |
 | `screendraw://halo-smaller` | Cursor highlight smaller |
@@ -199,7 +199,7 @@ Use `open -g` so the link does not bring Screen Draw to the front.
 
 **General**
 - Show Screen Draw in: menu bar, Dock, or both (default both). Right-click the Dock icon for the main actions.
-- Switch key: hold Fn, Caps Lock, or either one (default Fn). It swaps drawing and clicking, and in interactive mode it's how you draw. It can't be turned off, so interactive mode always has a way back to drawing. Caps Lock also types capitals while it's on.
+- Switch key: hold Fn, Caps Lock, or either one (default Fn). It swaps drawing and clicking, and in click-through mode it's how you draw. It can't be turned off, so click-through mode always has a way back to drawing. Caps Lock also types capitals while it's on.
 - Remember drawings (default off): marks stay when you press Esc and come back the next time you open Screen Draw.
 - Show the tool and color next to the cursor (default on).
 - Show short messages on screen (default on).
@@ -228,7 +228,7 @@ Use `open -g` so the link does not bring Screen Draw to the front.
 
 ## Toolbar and menu
 
-The toolbar's right end has buttons for Whiteboard, Cursor highlight, Spotlight, Zoom and Interactive mode (each lights up while on), and a gear for Settings. Hover any button for its name and shortcut.
+The toolbar's right end has buttons for Whiteboard, Cursor highlight, Spotlight, Zoom and Click-through mode (each lights up while on), and a gear for Settings. Hover any button for its name and shortcut.
 
 Menu bar icon and Dock menu: Annotate screen, Whiteboard, Cursor highlight, Spotlight, Zoom (each flips to "Turn off …" when on), Clear, Show or hide toolbar, Settings, Quit.
 

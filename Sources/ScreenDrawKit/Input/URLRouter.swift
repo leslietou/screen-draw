@@ -15,7 +15,8 @@ public enum URLRouter {
         if name.isEmpty { name = url.pathComponents.first { $0 != "/" } ?? "" }
         name = name.lowercased()
         let aliases: [String: Action] = ["annotate": .toggle, "draw": .toggle, "cursor": .halo, "highlight": .halo,
-                                         "color": .color1, "on": .start, "off": .stop, "board": .whiteboard]
+                                         "color": .color1, "on": .start, "off": .stop, "board": .whiteboard,
+                                         "click-through": .interactive, "clickthrough": .interactive]
         guard let action = Action(rawValue: name) ?? aliases[name] else { return nil }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let raw = items.first { ["value", "index", "width", "level", "size"].contains($0.name) }?.value
