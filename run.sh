@@ -32,8 +32,15 @@ strip -x "$APP/Contents/MacOS/ScreenDraw" 2>/dev/null || true
 cp Support/Info.plist "$APP/Contents/Info.plist"
 cp "$ICON_CACHE" "$APP/Contents/Resources/AppIcon.icns"
 
-echo "Signing (ad hoc)…"
-codesign --force --sign - "$APP" >/dev/null
+# Sign with the "Screen Draw Signing" certificate when this Mac has it, so macOS keeps
+# Screen Recording permission across rebuilds and updates. Otherwise sign ad hoc.
+if security find-identity -p codesigning 2>/dev/null | grep -q '"Screen Draw Signing"'; then
+  echo "Signing (Screen Draw Signing)…"
+  codesign --force --sign "Screen Draw Signing" "$APP" >/dev/null
+else
+  echo "Signing (ad hoc)…"
+  codesign --force --sign - "$APP" >/dev/null
+fi
 
 echo "Opening…"
 open "$APP"
