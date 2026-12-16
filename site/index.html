@@ -92,11 +92,7 @@
         <h3>Or hand it to your AI agent</h3>
         <p class="get-note">Paste this into Claude Code, Codex or any agent that can run commands on your Mac.</p>
         <div class="prompt">
-          <pre id="agent-prompt">Install the Screen Draw Mac app for me from https://github.com/leslietou/screen-draw
-1. Download https://github.com/leslietou/screen-draw/releases/latest/download/ScreenDraw.zip and unzip it.
-2. Quit Screen Draw if it's running, then move ScreenDraw.app into /Applications, replacing any older copy.
-3. The app isn't notarized by Apple, so clear the download quarantine: xattr -dr com.apple.quarantine /Applications/ScreenDraw.app
-4. Open it. Tell me to press Option-Shift-D to start drawing, and help me allow Screen Recording in System Settings if zoom or screenshots ask for it.</pre>
+          <pre id="agent-prompt">Install Screen Draw on my Mac from https://github.com/leslietou/screen-draw. Put the latest release in /Applications and clear its download quarantine so it opens (it isn't notarized by Apple yet). Then open it and show me how to start drawing.</pre>
           <button class="btn btn-quiet copy" id="copy-prompt" type="button">Copy</button>
         </div>
       </div>

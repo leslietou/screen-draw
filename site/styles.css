@@ -442,7 +442,7 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
 .btn-quiet { background: transparent; color: var(--fg); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset; }
 .btn-quiet:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset; }
 .get-cols {
-  margin-top: 80px;
+  margin-top: 64px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 48px 72px;
@@ -463,7 +463,7 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
 }
 .prompt pre {
   margin: 0;
-  padding: 64px 20px 20px;
+  padding: 20px 116px 20px 20px;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 13.5px; line-height: 1.6;
   color: var(--ink);
@@ -558,6 +558,7 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
   #pg-clear { margin-left: 0; }
   .pg-frame { aspect-ratio: 4 / 5; }
   .get-cols { grid-template-columns: 1fr; margin-top: 56px; }
+  .prompt pre { padding: 64px 20px 20px; }
   .hero { padding-bottom: 140px; }
 }
 
