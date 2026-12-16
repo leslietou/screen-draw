@@ -310,7 +310,7 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
   letter-spacing: -0.015em;
   font-weight: 600;
 }
-.say kbd, .aside kbd, .pg-head kbd, .pg-clear kbd {
+.say kbd, .aside kbd, .pg-head kbd {
   font-family: var(--sans);
   font-size: 0.78em;
   font-weight: 600;
@@ -372,49 +372,45 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
   75% { opacity: 1; }
   100% { opacity: 0; }
 }
-.pg-tools {
-  margin-top: 20px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
+/* The app's toolbar, floating at the top of the box like it does on screen. */
+.pg-bar {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: rgba(28, 28, 34, 0.92);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  overflow-x: auto; scrollbar-width: none;
 }
-.pg-group { display: flex; gap: 6px; flex-wrap: wrap; }
-.pg-tool, .pg-color, .pg-clear {
-  height: 44px;
-  min-width: 44px;
-  border: 0;
-  border-radius: 999px;
+.pg-bar::-webkit-scrollbar { display: none; }
+.pg-group { display: flex; gap: 2px; }
+.pg-sep { flex: none; width: 1px; height: 24px; margin: 0 4px; background: rgba(255, 255, 255, 0.1); }
+.pg-btn {
+  position: relative; flex: none;
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 10px;
+  background: transparent; color: #D9D7D1;
   cursor: pointer;
-  transition: transform 140ms var(--ease), background-color 160ms var(--ease), box-shadow 160ms var(--ease);
+  transition: transform 140ms var(--ease), background-color 160ms var(--ease), color 160ms var(--ease);
 }
-.pg-tool:active, .pg-color:active, .pg-clear:active { transform: scale(0.96); }
-.pg-tool {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 0 16px;
-  background: var(--night-3);
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 600;
+.pg-btn:hover { background: rgba(255, 255, 255, 0.07); }
+.pg-btn:active { transform: scale(0.96); }
+.pg-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transform: translate(-3px, -3px); }
+.pg-btn .k {
+  position: absolute; right: 4px; bottom: 2px;
+  font-size: 10px; font-weight: 600; line-height: 1; color: rgba(217, 215, 209, 0.6);
 }
-.pg-tool kbd { font-family: var(--sans); font-size: 12px; color: var(--ink-2); }
-.pg-tool[aria-pressed="true"] { background: var(--ink); color: var(--night); }
-.pg-tool[aria-pressed="true"] kbd { color: #55555C; }
-.pg-color {
-  width: 44px;
-  background: var(--c);
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px transparent;
+.pg-btn[aria-pressed="true"]:not(.pg-color) { background: #F3F1EC; color: var(--night); }
+.pg-btn[aria-pressed="true"]:not(.pg-color) .k { color: #55555C; }
+.pg-color .dot {
+  width: 20px; height: 20px; border-radius: 50%; background: var(--c);
+  transform: translate(-3px, -3px);
+  transition: box-shadow 160ms var(--ease);
 }
-.pg-color[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--c); }
-.pg-clear {
-  padding: 0 18px;
-  background: transparent;
-  color: var(--ink);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset;
-  font-size: 15px;
-  font-weight: 600;
-  margin-left: auto;
-}
+.pg-color[aria-pressed="true"] .dot { box-shadow: 0 0 0 2px rgba(28, 28, 34, 1), 0 0 0 4px #fff; }
+#pg-clear .k { right: 3px; }
 
 /* ---------- footer ---------- */
 .footer {
@@ -497,7 +493,9 @@ html[data-theme="paper"] .key.arrows span { background: #F7F4EC; color: #8A857A;
   .chapter { margin-bottom: 16px; }
   .say { font-size: 22px; }
   .aside { font-size: 17px; }
-  .pg-clear { margin-left: 0; }
+  .pg-bar { flex-wrap: wrap; justify-content: center; width: max-content; row-gap: 4px; }
+  .pg-sep { display: none; }
+  #pg-clear { margin-left: 0; }
   .pg-frame { aspect-ratio: 4 / 5; }
   .hero { padding-bottom: 140px; }
 }

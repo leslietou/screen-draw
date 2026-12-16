@@ -1246,17 +1246,27 @@
   const pg = { tool: "pen", color: C.red, items: [], live: null };
   const toolset = document.getElementById("pg-toolset");
   const colorset = document.getElementById("pg-colors");
+  const PG_ICON = {
+    pen: "M-8 6 C-4 -4, 0 8, 4 -2 S 8 -6, 9 -7",
+    highlighter: "M-8 7 L8 7 M-5 3 L3 -7 L7 -3 L-1 7",
+    line: "M-8 8 L8 -8",
+    arrow: "M-8 8 L8 -8 M0 -8 L8 -8 L8 0",
+    rect: "M-9 -7 H9 V7 H-9 Z",
+    ellipse: "M9 0 A9 7.5 0 1 1 -9 0 A9 7.5 0 1 1 9 0",
+  };
   pgTools.forEach(([id, label, key]) => {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "pg-tool"; b.dataset.tool = id;
-    b.innerHTML = `${label} <kbd>${key}</kbd>`;
+    b.type = "button"; b.className = "pg-btn"; b.dataset.tool = id;
+    b.setAttribute("aria-label", `${label} (${key})`); b.title = `${label} (${key})`;
+    b.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="${PG_ICON[id]}"/></svg><span class="k">${key}</span>`;
     b.addEventListener("click", () => setTool(id));
     toolset.appendChild(b);
   });
   pgColors.forEach(([name, c], i) => {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "pg-color"; b.style.setProperty("--c", c); b.dataset.color = c;
-    b.setAttribute("aria-label", `${name} (${i + 1})`);
+    b.type = "button"; b.className = "pg-btn pg-color"; b.style.setProperty("--c", c); b.dataset.color = c;
+    b.setAttribute("aria-label", `${name} (${i + 1})`); b.title = `${name} (${i + 1})`;
+    b.innerHTML = `<span class="dot" aria-hidden="true"></span><span class="k">${i + 1}</span>`;
     b.addEventListener("click", () => setColor(c));
     colorset.appendChild(b);
   });

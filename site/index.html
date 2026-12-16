@@ -58,11 +58,13 @@
       <canvas id="pg-canvas" aria-label="Drawing area. Drag to draw."></canvas>
       <p class="pg-empty" id="pg-empty">Drag anywhere to draw</p>
       <div class="pg-keycast" id="pg-keycast" aria-live="polite"></div>
-    </div>
-    <div class="pg-tools" role="toolbar" aria-label="Drawing tools">
-      <div class="pg-group" id="pg-toolset"></div>
-      <div class="pg-group" id="pg-colors"></div>
-      <button class="pg-clear" id="pg-clear" type="button">Clear <kbd>⌘⌫</kbd></button>
+      <div class="pg-bar" role="toolbar" aria-label="Drawing tools">
+        <div class="pg-group" id="pg-toolset"></div>
+        <span class="pg-sep" aria-hidden="true"></span>
+        <div class="pg-group" id="pg-colors"></div>
+        <span class="pg-sep" aria-hidden="true"></span>
+        <button class="pg-btn" id="pg-clear" type="button" aria-label="Clear (⌘⌫)" title="Clear (⌘⌫)"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8 -5 H8 M-3 -5 V-8 H3 V-5 M-6 -5 L-5 8 H5 L6 -5 M-2 -1 V5 M2 -1 V5"/></svg><span class="k">⌘⌫</span></button>
+      </div>
     </div>
   </section>
 
