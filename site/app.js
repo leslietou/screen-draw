@@ -138,6 +138,10 @@
     </pattern>
     <clipPath id="board-clip"><rect id="board-wipe" x="0" y="0" width="0" height="900"/></clipPath>
     <clipPath id="lens-clip"><circle id="lens-clip-c" cx="0" cy="0" r="170"/></clipPath>
+    <filter id="lens-bend" filterUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000" color-interpolation-filters="sRGB">
+      <feImage id="lens-map" result="map" preserveAspectRatio="none" x="0" y="0" width="340" height="340"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="30" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
     <radialGradient id="lens-shade"><stop offset="0.72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></radialGradient>
     <linearGradient id="lens-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="0.55" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#fff" stop-opacity="0.55"/></linearGradient>
     <linearGradient id="lens-glare" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
@@ -263,7 +267,23 @@
   const lens = el("g", { opacity: 0 }, svg);
   const lensInner = el("g", { "clip-path": "url(#lens-clip)" }, lens);
   el("rect", { x: -2000, y: -2000, width: 6000, height: 6000, fill: "#0E0E12" }, lensInner);
-  const lensUse = el("use", { href: "#world" }, lensInner);
+  // The rim bends the picture like thick glass: a displacement map that pulls the sample point inward near the edge.
+  const bendWrap = el("g", { filter: "url(#lens-bend)" }, lensInner);
+  const lensUse = el("use", { href: "#world" }, bendWrap);
+  (() => {
+    const N = 512, cv = document.createElement("canvas");
+    cv.width = cv.height = N;
+    const ctx = cv.getContext("2d"), img = ctx.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = (x + 0.5) / N * 2 - 1, dy = (y + 0.5) / N * 2 - 1, r = Math.hypot(dx, dy);
+      const t = Math.min(Math.max((r - 0.72) / 0.28, 0), 1), b = t * t;
+      const nx = r > 0 ? dx / r : 0, ny = r > 0 ? dy / r : 0;
+      const i = (y * N + x) * 4;
+      img.data[i] = 128 - nx * b * 127; img.data[i + 1] = 128 - ny * b * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    document.getElementById("lens-map").setAttribute("href", cv.toDataURL());
+  })();
   // Glass: darker edges inside, a glare up top, a lit rim and a hairline, floating on a soft shadow.
   const lensShade = el("circle", { cx: 0, cy: 0, r: 170, fill: "url(#lens-shade)" }, lensInner);
   const lensGlare = el("ellipse", { cx: 0, cy: 0, rx: 120, ry: 68, fill: "url(#lens-glare)" }, lensInner);
@@ -1042,6 +1062,9 @@
       lensShade.setAttribute("cx", cx); lensShade.setAttribute("cy", cy); lensShade.setAttribute("r", lr);
       lensGlare.setAttribute("cx", cx); lensGlare.setAttribute("cy", cy - lr * 0.64);
       lensGlare.setAttribute("rx", lr * 0.6); lensGlare.setAttribute("ry", lr * 0.28);
+      const lm = document.getElementById("lens-map");
+      lm.setAttribute("x", cx - lr); lm.setAttribute("y", cy - lr);
+      lm.setAttribute("width", lr * 2); lm.setAttribute("height", lr * 2);
       lensUse.setAttribute("transform", `translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`);
     }
     flash.setAttribute("opacity", (state.flash || 0) * 0.85);

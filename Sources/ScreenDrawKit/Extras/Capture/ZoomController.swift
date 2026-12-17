@@ -118,6 +118,8 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     private let border = CAShapeLayer()
     // The magnifier's glass: shadow under it, darkened edges inside, a glare, a lit rim and a hairline.
     private let glassShadow = CALayer()
+    /// Draws the magnified picture with the bending glass edge. Nil if this Mac has no Metal.
+    private let glass = GlassLensLayer.make()
     private let innerShade = CAShapeLayer()
     private let glare = CAGradientLayer()
     private let glareMask = CAShapeLayer()
@@ -145,6 +147,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         image.magnificationFilter = .linear
         border.fillColor = nil
         lens.addSublayer(image)
+        if let glass { lens.addSublayer(glass) }
         glassShadow.shadowColor = NSColor.black.cgColor
         glassShadow.shadowOpacity = 0.45
         glassShadow.shadowRadius = 22
@@ -253,6 +256,8 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
             border.path = nil
             dim.path = nil
             hideGlass()
+            glass?.isHidden = true
+            image.isHidden = false
         }
         window.ignoresMouseEvents = false
         if escKey == nil {
@@ -439,6 +444,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         displayID = nil
         window.orderOut(nil)
         Motion.instant { image.contents = nil }
+        glass?.setSurface(nil)
         clearCanvasZoom()
         capturedMode = nil
         AppController.shared.effects.refresh()
@@ -471,6 +477,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         window.level = mode == .fullScreen ? NSWindow.Level(rawValue: WindowLevels.canvas.rawValue - 1) : WindowLevels.zoom
         window.fit(screen)
         Motion.instant { image.contents = nil }
+        glass?.setSurface(nil)
         window.orderFrontRegardless()
         if mode == .fullScreen { startFull(at: NSEvent.mouseLocation) } else { follow(NSEvent.mouseLocation) }
         starting = true
@@ -509,6 +516,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
             MainActor.assumeIsolated {
                 guard self.state.zoomOn else { return }
                 Motion.instant { self.image.contents = surface }
+                if self.capturedMode == .lens { self.glass?.setSurface(surface) }
             }
         }
     }
@@ -558,6 +566,16 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
             image.frame = lens.bounds
             let src = ZoomMath.lensSource(pointer: local, screen: size, viewSize: v, level: level)
             image.contentsRect = ZoomMath.contentsRect(src, screen: size)
+            if let glass {
+                image.isHidden = true
+                glass.isHidden = false
+                glass.frame = lens.bounds
+                glass.contentsScale = window.backingScaleFactor
+                glass.source = ZoomMath.contentsRect(src, screen: size)
+                glass.rounded = ex.zoomShape != .circle
+                glass.band = max(18, v * 0.11)
+                glass.redraw()
+            }
             var t = CGAffineTransform(translationX: frame.minX, y: frame.minY)
             let placed = shape.copy(using: &t)
             border.path = nil

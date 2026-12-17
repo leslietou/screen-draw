@@ -1,0 +1,171 @@
+@preconcurrency import IOSurface
+import AppKit
+import Metal
+import QuartzCore
+
+/// Draws the magnifier's picture through a glass edge: the middle stays sharp, and near the rim
+/// the picture bends toward the edge with a faint color fringe, like thick curved glass.
+/// The shader compiles at launch, so it needs no build tools beyond Swift.
+final class GlassLensLayer: CAMetalLayer {
+    /// How far the rim bends the picture, as a share of the bend band. 0 turns the bend off.
+    var strength: Float = 0.8
+    /// Width of the bending band at the rim, in points.
+    var band: CGFloat = 34
+    /// How much the color fringe splits red and blue, as a share of the bend.
+    var fringe: Float = 0.14
+
+    private var pipeline: MTLRenderPipelineState?
+    private var queue: MTLCommandQueue?
+    private var sampler: MTLSamplerState?
+    private var textureCache: [ObjectIdentifier: MTLTexture] = [:]
+    private var surface: IOSurface?
+
+    /// The part of the screen texture to show, in 0...1, top-left origin.
+    var source = CGRect(x: 0, y: 0, width: 1, height: 1)
+    var rounded = false
+    var corner: CGFloat = 22
+
+    static func make() -> GlassLensLayer? {
+        guard let device = MTLCreateSystemDefaultDevice() else { return nil }
+        let l = GlassLensLayer()
+        l.device = device
+        guard l.setUp() else { return nil }
+        return l
+    }
+
+    override init() { super.init() }
+    override init(layer: Any) { super.init(layer: layer) }
+    required init?(coder: NSCoder) { super.init(coder: coder) }
+
+    private func setUp() -> Bool {
+        guard let device else { return false }
+        pixelFormat = .bgra8Unorm
+        framebufferOnly = true
+        isOpaque = false
+        presentsWithTransaction = false
+        do {
+            let lib = try device.makeLibrary(source: Self.shader, options: nil)
+            let d = MTLRenderPipelineDescriptor()
+            d.vertexFunction = lib.makeFunction(name: "lensVertex")
+            d.fragmentFunction = lib.makeFunction(name: "lensFragment")
+            d.colorAttachments[0].pixelFormat = .bgra8Unorm
+            pipeline = try device.makeRenderPipelineState(descriptor: d)
+        } catch {
+            return false
+        }
+        queue = device.makeCommandQueue()
+        let s = MTLSamplerDescriptor()
+        s.minFilter = .linear
+        s.magFilter = .linear
+        s.sAddressMode = .clampToEdge
+        s.tAddressMode = .clampToEdge
+        sampler = device.makeSamplerState(descriptor: s)
+        return pipeline != nil && queue != nil
+    }
+
+    func setSurface(_ s: IOSurface?) {
+        surface = s
+        if s == nil { textureCache.removeAll() }
+        redraw()
+    }
+
+    private func texture(for s: IOSurface) -> MTLTexture? {
+        let key = ObjectIdentifier(s)
+        if let t = textureCache[key] { return t }
+        guard let device else { return nil }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: IOSurfaceGetWidth(s),
+                                                         height: IOSurfaceGetHeight(s), mipmapped: false)
+        d.usage = .shaderRead
+        d.storageMode = .shared
+        guard let t = device.makeTexture(descriptor: d, iosurface: s, plane: 0) else { return nil }
+        // The stream cycles through a few surfaces; keep only those.
+        if textureCache.count > 6 { textureCache.removeAll() }
+        textureCache[key] = t
+        return t
+    }
+
+    private struct Uniforms {
+        var size: SIMD2<Float>
+        var source: SIMD4<Float>
+        var band: Float
+        var strength: Float
+        var fringe: Float
+        var corner: Float
+        var rounded: Float
+    }
+
+    func redraw() {
+        guard let s = surface, let pipeline, let queue, let sampler, bounds.width > 1,
+              let tex = texture(for: s) else { return }
+        let scale = contentsScale
+        let want = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+        if drawableSize != want { drawableSize = want }
+        guard let drawable = nextDrawable(), let cb = queue.makeCommandBuffer() else { return }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = drawable.texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        pass.colorAttachments[0].storeAction = .store
+        guard let enc = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
+        var u = Uniforms(size: SIMD2(Float(bounds.width), Float(bounds.height)),
+                         source: SIMD4(Float(source.minX), Float(source.minY), Float(source.width), Float(source.height)),
+                         band: Float(band), strength: strength, fringe: fringe,
+                         corner: Float(corner), rounded: rounded ? 1 : 0)
+        enc.setRenderPipelineState(pipeline)
+        enc.setFragmentTexture(tex, index: 0)
+        enc.setFragmentSamplerState(sampler, index: 0)
+        enc.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 0)
+        enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        enc.endEncoding()
+        cb.present(drawable)
+        cb.commit()
+    }
+
+    private static let shader = """
+    #include <metal_stdlib>
+    using namespace metal;
+
+    struct V { float4 pos [[position]]; float2 uv; };
+
+    vertex V lensVertex(uint id [[vertex_id]]) {
+        float2 p = float2((id << 1) & 2, id & 2);
+        V v;
+        v.pos = float4(p * float2(2, -2) + float2(-1, 1), 0, 1);
+        v.uv = p;
+        return v;
+    }
+
+    struct U { float2 size; float4 source; float band; float strength; float fringe; float corner; float rounded; };
+
+    // Signed distance to the lens edge, in points. Negative inside.
+    float edgeDist(float2 p, float2 half, float corner, float rounded) {
+        if (rounded < 0.5) { return length(p) - min(half.x, half.y); }
+        float2 q = abs(p) - half + corner;
+        return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
+    }
+
+    fragment float4 lensFragment(V in [[stage_in]], texture2d<float> tex [[texture(0)]],
+                                 sampler s [[sampler(0)]], constant U& u [[buffer(0)]]) {
+        float2 half = u.size * 0.5;
+        float2 p = in.uv * u.size - half;               // points from the center, y down
+        float d = edgeDist(p, half, u.corner, u.rounded);
+        // Outward direction from the edge's slope.
+        float e = 0.5;
+        float2 n = float2(edgeDist(p + float2(e, 0), half, u.corner, u.rounded) - edgeDist(p - float2(e, 0), half, u.corner, u.rounded),
+                          edgeDist(p + float2(0, e), half, u.corner, u.rounded) - edgeDist(p - float2(0, e), half, u.corner, u.rounded));
+        n = length(n) > 0.0001 ? normalize(n) : float2(0);
+        // 0 in the middle, 1 at the rim, curving like the side of a lens.
+        float t = clamp(1.0 + d / u.band, 0.0, 1.0);
+        float bend = t * t * t * u.band * u.strength;
+        float3 c;
+        for (int i = 0; i < 3; i++) {
+            float k = 1.0 + (float(i) - 1.0) * u.fringe;   // red bends a bit less, blue a bit more
+            float2 q = p - n * bend * k;                     // sample further in: the rim stretches the picture
+            float2 uv = (q + half) / u.size;
+            float2 suv = u.source.xy + uv * u.source.zw;
+            c[i] = tex.sample(s, suv)[i];
+        }
+        return float4(c, 1.0);
+    }
+    """
+}
