@@ -8,11 +8,11 @@ import QuartzCore
 /// The shader compiles at launch, so it needs no build tools beyond Swift.
 final class GlassLensLayer: CAMetalLayer {
     /// How far the rim bends the picture, as a share of the bend band. 0 turns the bend off.
-    var strength: Float = 0.6
+    var strength: Float = 0.35
     /// Width of the bending band at the rim, in points.
     var band: CGFloat = 34
     /// How much the color fringe splits red and blue, as a share of the bend.
-    var fringe: Float = 0.05
+    var fringe: Float = 0.03
 
     private var pipeline: MTLRenderPipelineState?
     private var queue: MTLCommandQueue?

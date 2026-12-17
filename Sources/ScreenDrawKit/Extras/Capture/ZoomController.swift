@@ -573,7 +573,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
                 glass.contentsScale = window.backingScaleFactor
                 glass.source = ZoomMath.contentsRect(src, screen: size)
                 glass.rounded = ex.zoomShape != .circle
-                glass.band = min(max(24, v * 0.14), 70)
+                glass.band = min(max(20, v * 0.1), 48)
                 glass.redraw()
             }
             var t = CGAffineTransform(translationX: frame.minX, y: frame.minY)
