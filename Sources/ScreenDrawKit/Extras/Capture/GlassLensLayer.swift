@@ -8,11 +8,11 @@ import QuartzCore
 /// The shader compiles at launch, so it needs no build tools beyond Swift.
 final class GlassLensLayer: CAMetalLayer {
     /// How far the rim bends the picture, as a share of the bend band. 0 turns the bend off.
-    var strength: Float = 0.8
+    var strength: Float = 0.6
     /// Width of the bending band at the rim, in points.
     var band: CGFloat = 34
     /// How much the color fringe splits red and blue, as a share of the bend.
-    var fringe: Float = 0.14
+    var fringe: Float = 0.05
 
     private var pipeline: MTLRenderPipelineState?
     private var queue: MTLCommandQueue?
@@ -138,30 +138,30 @@ final class GlassLensLayer: CAMetalLayer {
     struct U { float2 size; float4 source; float band; float strength; float fringe; float corner; float rounded; };
 
     // Signed distance to the lens edge, in points. Negative inside.
-    float edgeDist(float2 p, float2 half, float corner, float rounded) {
-        if (rounded < 0.5) { return length(p) - min(half.x, half.y); }
-        float2 q = abs(p) - half + corner;
+    float edgeDist(float2 p, float2 hs, float corner, float rounded) {
+        if (rounded < 0.5) { return length(p) - min(hs.x, hs.y); }
+        float2 q = abs(p) - hs + corner;
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
     }
 
     fragment float4 lensFragment(V in [[stage_in]], texture2d<float> tex [[texture(0)]],
                                  sampler s [[sampler(0)]], constant U& u [[buffer(0)]]) {
-        float2 half = u.size * 0.5;
-        float2 p = in.uv * u.size - half;               // points from the center, y down
-        float d = edgeDist(p, half, u.corner, u.rounded);
+        float2 hs = u.size * 0.5;
+        float2 p = in.uv * u.size - hs;               // points from the center, y down
+        float d = edgeDist(p, hs, u.corner, u.rounded);
         // Outward direction from the edge's slope.
         float e = 0.5;
-        float2 n = float2(edgeDist(p + float2(e, 0), half, u.corner, u.rounded) - edgeDist(p - float2(e, 0), half, u.corner, u.rounded),
-                          edgeDist(p + float2(0, e), half, u.corner, u.rounded) - edgeDist(p - float2(0, e), half, u.corner, u.rounded));
+        float2 n = float2(edgeDist(p + float2(e, 0), hs, u.corner, u.rounded) - edgeDist(p - float2(e, 0), hs, u.corner, u.rounded),
+                          edgeDist(p + float2(0, e), hs, u.corner, u.rounded) - edgeDist(p - float2(0, e), hs, u.corner, u.rounded));
         n = length(n) > 0.0001 ? normalize(n) : float2(0);
         // 0 in the middle, 1 at the rim, curving like the side of a lens.
         float t = clamp(1.0 + d / u.band, 0.0, 1.0);
-        float bend = t * t * t * u.band * u.strength;
+        float bend = t * t * u.band * u.strength;
         float3 c;
         for (int i = 0; i < 3; i++) {
             float k = 1.0 + (float(i) - 1.0) * u.fringe;   // red bends a bit less, blue a bit more
             float2 q = p - n * bend * k;                     // sample further in: the rim stretches the picture
-            float2 uv = (q + half) / u.size;
+            float2 uv = (q + hs) / u.size;
             float2 suv = u.source.xy + uv * u.source.zw;
             c[i] = tex.sample(s, suv)[i];
         }

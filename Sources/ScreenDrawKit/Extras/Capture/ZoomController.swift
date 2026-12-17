@@ -155,7 +155,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         innerShade.fillRule = .evenOdd
         innerShade.fillColor = NSColor.black.cgColor
         innerShade.shadowColor = NSColor.black.cgColor
-        innerShade.shadowOpacity = 0.55
+        innerShade.shadowOpacity = 0.35
         innerShade.shadowRadius = 16
         innerShade.shadowOffset = .zero
         lens.addSublayer(innerShade)
@@ -573,7 +573,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
                 glass.contentsScale = window.backingScaleFactor
                 glass.source = ZoomMath.contentsRect(src, screen: size)
                 glass.rounded = ex.zoomShape != .circle
-                glass.band = max(18, v * 0.11)
+                glass.band = min(max(24, v * 0.14), 70)
                 glass.redraw()
             }
             var t = CGAffineTransform(translationX: frame.minX, y: frame.minY)

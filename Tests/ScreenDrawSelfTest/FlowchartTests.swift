@@ -164,6 +164,10 @@ func flowchartSuite() {
 
 @MainActor
 func zoomSpotlightSuite() {
+    run("magnifier glass shader compiles") {
+        // A shader error makes the magnifier quietly fall back to the plain lens.
+        check(GlassLensLayer.make() != nil, "glass lens shader failed to build")
+    }
     run("zoom math") {
         let screen = CGSize(width: 1000, height: 800)
         let l = ZoomMath.lensSource(pointer: CGPoint(x: 500, y: 400), screen: screen, viewSize: 300, level: 2)
