@@ -166,6 +166,9 @@ struct InputTests {
         check(URLRouter.parse(URL(string: "screendraw://width?value=8")!) == .init(action: .width, value: 8))
         check(URLRouter.parse(URL(string: "screendraw://color?index=3")!)?.action == .color3)
         check(URLRouter.parse(URL(string: "screendraw://click-through")!)?.action == .interactive)
+        // The whiteboard turns off fade, click-through and zoom, but keeps the magnifier and spotlight.
+        check(Action.fade.unusedOnWhiteboard && Action.interactive.unusedOnWhiteboard && Action.zoom.unusedOnWhiteboard)
+        check(!Action.magnifier.unusedOnWhiteboard && !Action.spotlight.unusedOnWhiteboard && !Action.halo.unusedOnWhiteboard)
         check(URLRouter.parse(URL(string: "screendraw://nope")!) == nil)
         check(URLRouter.parse(URL(string: "https://toggle")!) == nil)
         check(URLRouter.parse(URL(string: "screendraw://color?index=9")!) == nil)

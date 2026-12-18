@@ -166,6 +166,15 @@ public enum Action: String, CaseIterable, Codable {
     }
 
     /// Part 2 actions. Present everywhere.
+    /// Features that do nothing useful on the whiteboard: board drawings never fade, the board
+    /// always takes clicks, and the board zooms itself.
+    public var unusedOnWhiteboard: Bool {
+        switch self {
+        case .fade, .interactive, .zoom, .zoomMode: return true
+        default: return false
+        }
+    }
+
     public var isExtra: Bool {
         switch self {
         case .whiteboard, .spotlight, .magnifier, .zoom, .spotlightBigger, .spotlightSmaller, .zoomIn, .zoomOut, .zoomMode,

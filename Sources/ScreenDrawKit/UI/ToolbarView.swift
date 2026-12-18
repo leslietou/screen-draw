@@ -81,12 +81,13 @@ struct ToolbarView: View {
             ToolButton(symbol: "magnifyingglass.circle", label: mode("Magnifier", on: state.magnifierOn, .magnifier),
                        selected: state.magnifierOn) { perform(.magnifier) }
             ToolButton(symbol: "plus.magnifyingglass", label: mode("Zoom", on: state.zoomOn && !state.magnifierOn, .zoom),
-                       selected: state.zoomOn && !state.magnifierOn) { perform(.zoom) }
+                       selected: state.zoomOn && !state.magnifierOn, unused: state.whiteboardOn) { perform(.zoom) }
             ToolButton(symbol: "cursorarrow.click.2",
                        label: (store.settings.general.interactiveMode
                                ? "Click-through mode on: clicks reach your apps, \(switchKey) to draw. Turn off"
                                : "Click-through mode: let clicks reach your apps") + keys(.interactive),
-                       selected: store.settings.general.interactiveMode, hint: hint(.interactive)) { perform(.interactive) }
+                       selected: store.settings.general.interactiveMode && !state.whiteboardOn, hint: hint(.interactive),
+                       unused: state.whiteboardOn) { perform(.interactive) }
             ToolButton(symbol: "gearshape", label: "Settings (⌘,)", selected: false) { perform(.settings) }
             Spacer().frame(width: 14)
             ToolButton(symbol: "xmark", label: "Stop annotating (Esc)", selected: false) { perform(.stop) }
@@ -169,7 +170,7 @@ struct ToolbarView: View {
                 Spacer().frame(width: 14)
                 ToolButton(symbol: d.fadeEnabled ? "timer" : "infinity",
                            label: (d.fadeEnabled ? "Fade on. Turn off" : "Fade off. Turn on") + key(.fade),
-                           selected: false, hint: hint(.fade)) { perform(.fade) }
+                           selected: false, hint: hint(.fade), unused: state.whiteboardOn) { perform(.fade) }
                 ToolButton(symbol: "arrow.uturn.backward", label: "Undo (⌘Z)", selected: false) { perform(.undo) }
                     .disabled(!model.canUndo).opacity(model.canUndo ? 1 : 0.4)
                 ToolButton(symbol: "arrow.uturn.forward", label: "Redo (⇧⌘Z)", selected: false) { perform(.redo) }
@@ -191,26 +192,29 @@ struct ToolButton: View {
     let label: String
     let selected: Bool
     var hint: String? = nil
+    /// Dimmed and inert, but still shows its tooltip so you can see why.
+    var unused = false
     let action: () -> Void
     @State private var hover = false
 
     var body: some View {
-        Button(action: { Tooltip.shared.dismiss(); action() }) {
+        Button(action: { Tooltip.shared.dismiss(); if !unused { action() } }) {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .medium))
                 .frame(width: 34, height: 32)
                 .foregroundStyle(selected ? Color.black : Color.white.opacity(0.9))
                 .background(
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(selected ? Color.white : Color.white.opacity(hover ? 0.12 : 0))
+                        .fill(selected ? Color.white : Color.white.opacity(hover && !unused ? 0.12 : 0))
                 )
+                .opacity(unused ? 0.35 : 1)
                 .overlay(alignment: .bottomTrailing) { KeyHint(text: hint, selected: selected) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .tip(label)
-        .accessibilityLabel(label)
+        .tip(unused ? "Not used on the whiteboard" : label)
+        .accessibilityLabel(unused ? "\(label), not used on the whiteboard" : label)
     }
 }
 

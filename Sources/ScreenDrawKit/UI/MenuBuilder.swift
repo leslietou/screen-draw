@@ -26,7 +26,7 @@ enum MenuBuilder {
         menu.addItem(item(.halo, on: s.halo.enabled))
         menu.addItem(item(.spotlight, on: state.spotlightOn, enabled: extras))
         menu.addItem(item(.magnifier, on: state.magnifierOn, enabled: extras))
-        menu.addItem(item(.zoom, on: state.zoomOn && !state.magnifierOn, enabled: extras))
+        menu.addItem(item(.zoom, on: state.zoomOn && !state.magnifierOn, enabled: extras && !state.whiteboardOn))
         menu.addItem(.separator())
         menu.addItem(item(.clear, enabled: !(AppController.shared.overlay.activeDocument?.isEmpty ?? true)
                           || AppController.shared.overlay.docs.values.contains { !$0.isEmpty }))

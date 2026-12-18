@@ -106,6 +106,11 @@ public final class AppController {
             settings.drawing.gradient = nil
             return
         }
+        if state.whiteboardOn, action.unusedOnWhiteboard {
+            let name = action == .fade ? "Fade" : action == .interactive ? "Click-through mode" : "Zoom"
+            toast("\(name) is not used on the whiteboard")
+            return
+        }
         switch action {
         case .toggle:
             toggleAnnotation()
@@ -253,6 +258,8 @@ public final class AppController {
     /// Whiteboard: show the board on the pointer's display.
     public func setWhiteboard(_ on: Bool) {
         if on {
+            // The board zooms itself, so whole-screen zoom turns off. The magnifier stays.
+            if state.zoomOn && !state.magnifierOn { extras?.perform(.zoom, value: nil) }
             annotationFromBoard = !state.annotating
             state.whiteboardOn = true
             startAnnotation(on: OverlayManager.screenUnderPointer(), board: true)
