@@ -21,6 +21,11 @@ final class GlassLensLayer: CAMetalLayer {
     private var sampler: MTLSamplerState?
     private var textureCache: [ObjectIdentifier: MTLTexture] = [:]
     private var surface: IOSurface?
+    /// Pictures handed to the screen but not shown yet. On a 60 Hz display the pointer and the
+    /// capture ask for more pictures than it can show; waiting for a free one stalled the app,
+    /// so the lens trailed the pointer. Now extra requests just mark the picture out of date.
+    private var inFlight = 0
+    private var stale = false
 
     /// The part of the screen texture to show, in 0...1, top-left origin.
     var source = CGRect(x: 0, y: 0, width: 1, height: 1)
@@ -67,7 +72,7 @@ final class GlassLensLayer: CAMetalLayer {
 
     func setSurface(_ s: IOSurface?) {
         surface = s
-        if s == nil { textureCache.removeAll() }
+        if s == nil { textureCache.removeAll(); inFlight = 0; stale = false }
         redraw()
     }
 
@@ -98,6 +103,8 @@ final class GlassLensLayer: CAMetalLayer {
     }
 
     func redraw() {
+        guard inFlight < 2 else { stale = true; return }
+        stale = false
         guard let s = surface, let pipeline, let queue, let sampler, bounds.width > 1,
               let tex = texture(for: s) else { return }
         let scale = contentsScale
@@ -120,6 +127,14 @@ final class GlassLensLayer: CAMetalLayer {
         enc.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 0)
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         enc.endEncoding()
+        inFlight += 1
+        drawable.addPresentedHandler { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.inFlight -= 1
+                if self.stale { self.redraw() }
+            }
+        }
         cb.present(drawable)
         cb.commit()
     }
