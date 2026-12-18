@@ -212,7 +212,8 @@ public final class MarkRenderer {
     private func makeBase(_ m: Mark, path: CGPath, fillPath: CGPath? = nil) -> CALayer {
         let shape = CAShapeLayer()
         shape.contentsScale = scale
-        shape.lineCap = .round
+        // The highlighter ends square, like a chisel-tip marker; everything else ends round.
+        shape.lineCap = m.tool == .highlighter ? .butt : .round
         shape.lineJoin = .round
         let color = m.style.paint.primary
         let alpha = m.tool == .highlighter ? 0.35 : 1.0

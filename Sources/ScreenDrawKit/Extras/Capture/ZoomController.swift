@@ -116,13 +116,11 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     private let lens = CALayer()
     private let image = CALayer()
     private let border = CAShapeLayer()
-    // The magnifier's glass: shadow under it, darkened edges inside, and a glare. The glass layer draws the light on the rim.
+    // The magnifier's glass: shadow under it and darkened edges inside. The glass layer draws the light on the rim.
     private let glassShadow = CALayer()
     /// Draws the magnified picture with the bending glass edge. Nil if this Mac has no Metal.
     private let glass = GlassLensLayer.make()
     private let innerShade = CAShapeLayer()
-    private let glare = CAGradientLayer()
-    private let glareMask = CAShapeLayer()
     private let lensBadge = CALayer()
     private let lensBadgeText = CATextLayer()
     private var lensBadgeHide: DispatchWorkItem?
@@ -156,11 +154,6 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         innerShade.shadowRadius = 16
         innerShade.shadowOffset = .zero
         lens.addSublayer(innerShade)
-        glare.colors = [NSColor.white.withAlphaComponent(0.16).cgColor, NSColor.white.withAlphaComponent(0).cgColor]
-        glare.startPoint = CGPoint(x: 0.5, y: 0)
-        glare.endPoint = CGPoint(x: 0.5, y: 1)
-        glare.mask = glareMask
-        lens.addSublayer(glare)
         lensBadge.backgroundColor = NSColor(white: 0.1, alpha: 0.85).cgColor
         lensBadge.cornerRadius = 12
         lensBadge.opacity = 0
@@ -290,7 +283,42 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     func install() {
-        AppController.shared.effects.pointerListeners.append { [weak self] p in self?.follow(p) }
+        AppController.shared.effects.pointerListeners.append { [weak self] p in self?.pointerMoved(p) }
+    }
+
+    /// The pointer reports moves faster than a 60 Hz screen redraws. With a refresh tick, keep
+    /// only the latest point and move the lens once per screen update, so it glides evenly.
+    private var pendingPoint: NSPoint?
+    private var tick: AnyObject?
+
+    private func pointerMoved(_ p: NSPoint) {
+        if tick != nil { pendingPoint = p } else { follow(p) }
+    }
+
+    @objc private func onTick() {
+        if let p = pendingPoint {
+            pendingPoint = nil
+            follow(p)
+        } else if let glass, glass.needsDraw {
+            glass.redraw()
+        }
+    }
+
+    private func startTick() {
+        guard tick == nil, let glass else { return }
+        if #available(macOS 14.0, *) {
+            let link = window.displayLink(target: self, selector: #selector(onTick))
+            link.add(to: .main, forMode: .common)
+            tick = link
+            glass.drawsOnTick = true
+        }
+    }
+
+    private func stopTick() {
+        if #available(macOS 14.0, *) { (tick as? CADisplayLink)?.invalidate() }
+        tick = nil
+        pendingPoint = nil
+        glass?.drawsOnTick = false
     }
 
     /// The magnifier and zoom each have a shortcut. Pressing one while the other is on switches over.
@@ -422,6 +450,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     func stop() {
         endFull()
         removeLensKeys()
+        stopTick()
         state.zoomOn = false
         state.magnifierOn = false
         stream?.stopCapture { _ in }
@@ -458,7 +487,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         let mode = activeMode
         capturedMode = mode
         state.magnifierOn = mode == .lens
-        if mode == .lens { addLensKeys() } else { removeLensKeys() }
+        if mode == .lens { addLensKeys(); startTick() } else { removeLensKeys(); stopTick() }
         window.level = mode == .fullScreen ? NSWindow.Level(rawValue: WindowLevels.canvas.rawValue - 1) : WindowLevels.zoom
         window.fit(screen)
         Motion.instant { image.contents = nil }
@@ -519,7 +548,6 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     private func hideGlass() {
         glassShadow.shadowPath = nil
         innerShade.path = nil
-        glareMask.path = nil
         lensBadge.opacity = 0
     }
 
@@ -567,8 +595,6 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
             outside.addPath(shape)
             innerShade.frame = lens.bounds
             innerShade.path = outside
-            glare.frame = CGRect(x: v * 0.2, y: v * 0.06, width: v * 0.6, height: v * 0.3)
-            glareMask.path = CGPath(ellipseIn: glare.bounds, transform: nil)
             if lensBadge.opacity > 0 {
                 lensBadge.frame.origin = CGPoint(x: frame.midX - lensBadge.frame.width / 2, y: frame.maxY + 12)
             }

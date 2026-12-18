@@ -25,7 +25,11 @@ final class GlassLensLayer: CAMetalLayer {
     /// capture ask for more pictures than it can show; waiting for a free one stalled the app,
     /// so the lens trailed the pointer. Now extra requests just mark the picture out of date.
     private var inFlight = 0
-    private var stale = false
+    /// The picture is out of date and should be drawn on the next chance.
+    private(set) var needsDraw = false
+    /// When set, new frames only mark the picture out of date, and the owner draws once per
+    /// screen refresh, together with moving the lens. That keeps the motion even.
+    var drawsOnTick = false
 
     /// The part of the screen texture to show, in 0...1, top-left origin.
     var source = CGRect(x: 0, y: 0, width: 1, height: 1)
@@ -49,7 +53,8 @@ final class GlassLensLayer: CAMetalLayer {
         pixelFormat = .bgra8Unorm
         framebufferOnly = true
         isOpaque = false
-        presentsWithTransaction = false
+        // Show each picture in the same screen update as the lens move, so the two never drift apart.
+        presentsWithTransaction = true
         do {
             let lib = try device.makeLibrary(source: Self.shader, options: nil)
             let d = MTLRenderPipelineDescriptor()
@@ -72,8 +77,8 @@ final class GlassLensLayer: CAMetalLayer {
 
     func setSurface(_ s: IOSurface?) {
         surface = s
-        if s == nil { textureCache.removeAll(); inFlight = 0; stale = false }
-        redraw()
+        if s == nil { textureCache.removeAll(); inFlight = 0; needsDraw = false; return }
+        if drawsOnTick { needsDraw = true } else { redraw() }
     }
 
     private func texture(for s: IOSurface) -> MTLTexture? {
@@ -103,8 +108,8 @@ final class GlassLensLayer: CAMetalLayer {
     }
 
     func redraw() {
-        guard inFlight < 2 else { stale = true; return }
-        stale = false
+        guard inFlight < 2 else { needsDraw = true; return }
+        needsDraw = false
         guard let s = surface, let pipeline, let queue, let sampler, bounds.width > 1,
               let tex = texture(for: s) else { return }
         let scale = contentsScale
@@ -132,11 +137,12 @@ final class GlassLensLayer: CAMetalLayer {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.inFlight -= 1
-                if self.stale { self.redraw() }
+                if self.needsDraw && !self.drawsOnTick { self.redraw() }
             }
         }
-        cb.present(drawable)
         cb.commit()
+        cb.waitUntilScheduled()
+        drawable.present()
     }
 
     private static let shader = """
