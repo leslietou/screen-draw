@@ -143,7 +143,8 @@
       <feDisplacementMap in="SourceGraphic" in2="map" scale="30" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <radialGradient id="lens-shade"><stop offset="0.72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></radialGradient>
-    <linearGradient id="lens-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="0.55" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#fff" stop-opacity="0.55"/></linearGradient>
+    <linearGradient id="lens-glint" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.6"/><stop offset="0.32" stop-color="#fff" stop-opacity="0"/><stop offset="0.75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.18"/></linearGradient>
+    <filter id="lens-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter>
     <linearGradient id="lens-glare" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
 
   const T = (x, y, txt, size, attrs = {}, parent) => {
@@ -284,11 +285,10 @@
     ctx.putImageData(img, 0, 0);
     document.getElementById("lens-map").setAttribute("href", cv.toDataURL());
   })();
-  // Glass: darker edges inside, a glare up top, a lit rim and a hairline, floating on a soft shadow.
+  // Glass: darker edges inside, a glare up top and light caught on the rim (no outline), floating on a soft shadow.
   const lensShade = el("circle", { cx: 0, cy: 0, r: 170, fill: "url(#lens-shade)" }, lensInner);
   const lensGlare = el("ellipse", { cx: 0, cy: 0, rx: 120, ry: 68, fill: "url(#lens-glare)" }, lensInner);
-  const lensHair = el("circle", { cx: 0, cy: 0, r: 170, fill: "none", stroke: "rgba(0,0,0,0.35)", "stroke-width": 1 }, lens);
-  const lensRing = el("circle", { cx: 0, cy: 0, r: 168.75, fill: "none", stroke: "url(#lens-rim)", "stroke-width": 2.5 }, lens);
+  const lensGlint = el("circle", { cx: 0, cy: 0, r: 167, fill: "none", stroke: "url(#lens-glint)", "stroke-width": 6, filter: "url(#lens-soft)" }, lensInner);
   lens.style.filter = "drop-shadow(0 10px 22px rgba(0,0,0,0.45))";
 
   // Toolbar
@@ -1057,8 +1057,7 @@
       document.getElementById("lens-clip-c").setAttribute("cx", cx);
       document.getElementById("lens-clip-c").setAttribute("cy", cy);
       document.getElementById("lens-clip-c").setAttribute("r", lr);
-      lensRing.setAttribute("cx", cx); lensRing.setAttribute("cy", cy); lensRing.setAttribute("r", lr - 1.25);
-      lensHair.setAttribute("cx", cx); lensHair.setAttribute("cy", cy); lensHair.setAttribute("r", lr);
+      lensGlint.setAttribute("cx", cx); lensGlint.setAttribute("cy", cy); lensGlint.setAttribute("r", lr - 3);
       lensShade.setAttribute("cx", cx); lensShade.setAttribute("cy", cy); lensShade.setAttribute("r", lr);
       lensGlare.setAttribute("cx", cx); lensGlare.setAttribute("cy", cy - lr * 0.64);
       lensGlare.setAttribute("rx", lr * 0.6); lensGlare.setAttribute("ry", lr * 0.28);

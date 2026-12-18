@@ -13,6 +13,8 @@ final class GlassLensLayer: CAMetalLayer {
     var band: CGFloat = 34
     /// How much the color fringe splits red and blue, as a share of the bend.
     var fringe: Float = 0.03
+    /// How bright the light caught on the rim is: top-left strongest, bottom-right faint, sides dark.
+    var shine: Float = 0.55
 
     private var pipeline: MTLRenderPipelineState?
     private var queue: MTLCommandQueue?
@@ -92,6 +94,7 @@ final class GlassLensLayer: CAMetalLayer {
         var fringe: Float
         var corner: Float
         var rounded: Float
+        var shine: Float
     }
 
     func redraw() {
@@ -110,7 +113,7 @@ final class GlassLensLayer: CAMetalLayer {
         var u = Uniforms(size: SIMD2(Float(bounds.width), Float(bounds.height)),
                          source: SIMD4(Float(source.minX), Float(source.minY), Float(source.width), Float(source.height)),
                          band: Float(band), strength: strength, fringe: fringe,
-                         corner: Float(corner), rounded: rounded ? 1 : 0)
+                         corner: Float(corner), rounded: rounded ? 1 : 0, shine: shine)
         enc.setRenderPipelineState(pipeline)
         enc.setFragmentTexture(tex, index: 0)
         enc.setFragmentSamplerState(sampler, index: 0)
@@ -135,7 +138,7 @@ final class GlassLensLayer: CAMetalLayer {
         return v;
     }
 
-    struct U { float2 size; float4 source; float band; float strength; float fringe; float corner; float rounded; };
+    struct U { float2 size; float4 source; float band; float strength; float fringe; float corner; float rounded; float shine; };
 
     // Signed distance to the lens edge, in points. Negative inside.
     float edgeDist(float2 p, float2 hs, float corner, float rounded) {
@@ -165,6 +168,14 @@ final class GlassLensLayer: CAMetalLayer {
             float2 suv = u.source.xy + uv * u.source.zw;
             c[i] = tex.sample(s, suv)[i];
         }
+        // Light caught on the rim instead of an outline: a thin glint hugging the edge,
+        // brightest where the edge faces the top-left light, faint opposite it, none on the sides.
+        float r = clamp(1.0 + d / 9.0, 0.0, 1.0);
+        float hug = r * r * r;
+        float2 light = normalize(float2(-1.0, -1.3));
+        float facing = dot(n, light);
+        float lit = pow(max(facing, 0.0), 2.0) + 0.3 * pow(max(-facing, 0.0), 3.0);
+        c = mix(c, float3(1.0), clamp(hug * lit * u.shine, 0.0, 1.0));
         return float4(c, 1.0);
     }
     """

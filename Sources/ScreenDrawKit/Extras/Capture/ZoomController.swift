@@ -116,16 +116,13 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     private let lens = CALayer()
     private let image = CALayer()
     private let border = CAShapeLayer()
-    // The magnifier's glass: shadow under it, darkened edges inside, a glare, a lit rim and a hairline.
+    // The magnifier's glass: shadow under it, darkened edges inside, and a glare. The glass layer draws the light on the rim.
     private let glassShadow = CALayer()
     /// Draws the magnified picture with the bending glass edge. Nil if this Mac has no Metal.
     private let glass = GlassLensLayer.make()
     private let innerShade = CAShapeLayer()
     private let glare = CAGradientLayer()
     private let glareMask = CAShapeLayer()
-    private let rim = CAGradientLayer()
-    private let rimMask = CAShapeLayer()
-    private let hairline = CAShapeLayer()
     private let lensBadge = CALayer()
     private let lensBadgeText = CATextLayer()
     private var lensBadgeHide: DispatchWorkItem?
@@ -164,18 +161,6 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         glare.endPoint = CGPoint(x: 0.5, y: 1)
         glare.mask = glareMask
         lens.addSublayer(glare)
-        rim.colors = [NSColor.white.withAlphaComponent(0.95).cgColor, NSColor.white.withAlphaComponent(0.22).cgColor,
-                      NSColor.white.withAlphaComponent(0.55).cgColor]
-        rim.locations = [0, 0.55, 1]
-        rim.startPoint = CGPoint(x: 0.5, y: 0)
-        rim.endPoint = CGPoint(x: 0.5, y: 1)
-        rimMask.fillColor = nil
-        rimMask.strokeColor = NSColor.white.cgColor
-        rimMask.lineWidth = 2.5
-        rim.mask = rimMask
-        hairline.fillColor = nil
-        hairline.strokeColor = NSColor.black.withAlphaComponent(0.35).cgColor
-        hairline.lineWidth = 1
         lensBadge.backgroundColor = NSColor(white: 0.1, alpha: 0.85).cgColor
         lensBadge.cornerRadius = 12
         lensBadge.opacity = 0
@@ -184,7 +169,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         lensBadgeText.foregroundColor = NSColor.white.cgColor
         lensBadgeText.alignmentMode = .center
         lensBadge.addSublayer(lensBadgeText)
-        for l in [dim, glassShadow, lens, rim, hairline, border, badge, lensBadge] { window.root.addSublayer(l) }
+        for l in [dim, glassShadow, lens, border, badge, lensBadge] { window.root.addSublayer(l) }
         badge.backgroundColor = NSColor(white: 0.1, alpha: 0.85).cgColor
         badge.cornerRadius = 14
         badge.isHidden = true
@@ -535,8 +520,6 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         glassShadow.shadowPath = nil
         innerShade.path = nil
         glareMask.path = nil
-        rimMask.path = nil
-        hairline.path = nil
         lensBadge.opacity = 0
     }
 
@@ -576,8 +559,6 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
                 glass.band = min(max(20, v * 0.1), 48)
                 glass.redraw()
             }
-            var t = CGAffineTransform(translationX: frame.minX, y: frame.minY)
-            let placed = shape.copy(using: &t)
             border.path = nil
             glassShadow.frame = frame
             glassShadow.shadowPath = shape
@@ -588,12 +569,6 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
             innerShade.path = outside
             glare.frame = CGRect(x: v * 0.2, y: v * 0.06, width: v * 0.6, height: v * 0.3)
             glareMask.path = CGPath(ellipseIn: glare.bounds, transform: nil)
-            rim.frame = frame
-            rimMask.path = ex.zoomShape == .circle
-                ? CGPath(ellipseIn: CGRect(origin: .zero, size: frame.size).insetBy(dx: 1.25, dy: 1.25), transform: nil)
-                : CGPath(roundedRect: CGRect(origin: .zero, size: frame.size).insetBy(dx: 1.25, dy: 1.25),
-                         cornerWidth: 21, cornerHeight: 21, transform: nil)
-            hairline.path = placed
             if lensBadge.opacity > 0 {
                 lensBadge.frame.origin = CGPoint(x: frame.midX - lensBadge.frame.width / 2, y: frame.maxY + 12)
             }
