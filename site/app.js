@@ -137,6 +137,7 @@
       <line x1="0" y1="0" x2="0" y2="14" stroke="${C.blue}" stroke-width="2.4" opacity="0.55"/>
     </pattern>
     <clipPath id="board-clip"><rect id="board-wipe" x="0" y="0" width="0" height="900"/></clipPath>
+    <clipPath id="shot-clip"><rect x="0" y="0" width="1440" height="900" rx="39"/></clipPath>
     <clipPath id="lens-clip"><circle id="lens-clip-c" cx="0" cy="0" r="170"/></clipPath>
     <filter id="lens-bend" filterUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000" color-interpolation-filters="sRGB">
       <feImage id="lens-map" result="map" preserveAspectRatio="none" x="0" y="0" width="340" height="340"/>
@@ -351,6 +352,48 @@
   const toastBg = el("rect", { x: 0, y: 790, width: 300, height: 52, rx: 26, fill: "rgba(28,28,34,0.94)", stroke: "rgba(255,255,255,0.1)" }, toast);
   const toastText = T(720, 823, "", 20, { fill: "#F3F1EC", "text-anchor": "middle", "font-weight": 600 }, toast);
 
+  // Copy: the preview card in the corner, a live miniature of the world
+  const CARD = { x: 1016, y: 562, w: 392, h: 306, k: 368 / 1440 };
+  const shot = el("g", { display: "none" }, svg);
+  const shotBg = el("rect", { x: CARD.x, y: CARD.y, width: CARD.w, height: CARD.h, rx: 20, fill: "#1F1F1F", stroke: "rgba(255,255,255,0.12)", "stroke-width": 1.5 }, shot);
+  shotBg.style.filter = "drop-shadow(0 12px 28px rgba(0,0,0,0.45))";
+  const shotPic = el("g", { transform: `translate(${CARD.x + 12} ${CARD.y + 12}) scale(${CARD.k})`, "clip-path": "url(#shot-clip)" }, shot);
+  el("use", { href: "#world" }, shotPic);
+  el("rect", { x: CARD.x + 12, y: CARD.y + 12, width: 368, height: 230, rx: 10, fill: "none", stroke: "rgba(255,255,255,0.12)", "stroke-width": 1.5 }, shot);
+  T(CARD.x + 20, CARD.y + 280, "Copied", 21, { fill: "#C9C7C1", "font-weight": 500 }, shot);
+  const CROP_BTN = [CARD.x + CARD.w - 66, CARD.y + 273];
+  const cropPill = el("rect", { x: CROP_BTN[0] - 54, y: CROP_BTN[1] - 20, width: 108, height: 40, rx: 11 }, shot);
+  const cropLabel = el("g", { transform: `translate(${CROP_BTN[0]} ${CROP_BTN[1]})` }, shot);
+  el("path", { d: "M-36 -11 V5 H-20 M-41 -6 H-25 V10", fill: "none", "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" }, cropLabel);
+  T(-10, 7, "Crop", 21, { "font-weight": 500 }, cropLabel);
+
+  // Crop screen: dimmed picture, a selection with handles, and the bar
+  const crop = el("g", { display: "none" }, svg);
+  const cropDim = el("path", { "fill-rule": "evenodd", fill: "rgba(0,0,0,0.5)" }, crop);
+  const cropBox = el("rect", { fill: "none", stroke: "#fff", "stroke-width": 2.5 }, crop);
+  const cropKnobs = Array.from({ length: 8 }, () => el("circle", { r: 7, fill: "#fff" }, crop));
+  // Bars are drawn around 0,0 and moved into place.
+  function cropBar(w, parts) {
+    const g = el("g", { display: "none" }, crop);
+    el("rect", { x: -w / 2, y: -31, width: w, height: 62, rx: 18, fill: "#1F1F1F", stroke: "rgba(255,255,255,0.12)", "stroke-width": 1.5 }, g);
+    parts(g);
+    return g;
+  }
+  function barButton(g, x, w, label, key, filled) {
+    el("rect", { x, y: -22, width: w, height: 44, rx: 11, fill: filled ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.1)" }, g);
+    const t = T(x + w / 2, 7, label, 21, { fill: filled ? "#000" : "#fff", "text-anchor": "middle", "font-weight": 500 }, g);
+    const k = el("tspan", { dx: 9, "fill-opacity": filled ? 0.6 : 0.7 }, t);
+    k.textContent = key;
+  }
+  const cropHint = cropBar(470, (g) => {
+    T(-211, 7, "Drag over the part you want", 21, { fill: "#fff", "font-weight": 500 }, g);
+    barButton(g, 76, 150, "Cancel", "Esc", false);
+  });
+  const cropDone = cropBar(294, (g) => {
+    barButton(g, -138, 117, "Copy", "↩", true);
+    barButton(g, -12, 150, "Cancel", "Esc", false);
+  });
+
   // Link chapter: a little button pad and a link being typed
   const pad = el("g", { opacity: 0 }, svg);
   el("rect", { x: 1060, y: 560, width: 300, height: 220, rx: 22, fill: "#1A1A20", stroke: "rgba(255,255,255,0.1)", "stroke-width": 2 }, pad);
@@ -387,6 +430,9 @@
   const indicator = el("circle", { cx: 26, cy: 30, r: 7, fill: C.red, stroke: "rgba(0,0,0,0.4)", "stroke-width": 1.5, opacity: 0 }, cursor);
   const hand = el("g", { opacity: 0 }, cursor);
   el("path", { d: "M8 34 C2 26 0 20 4 18 C7 17 9 20 11 23 L11 4 C11 0 17 0 17 4 L17 15 C17 11 23 11 23 15 L23 17 C23 13 29 13 29 17 L29 19 C29 16 35 16 35 20 L35 30 C35 38 30 42 24 42 L16 42 C13 42 10 38 8 34 Z", fill: "#fff", stroke: "#111", "stroke-width": 2, "stroke-linejoin": "round" }, hand);
+
+  const cross = el("g", { opacity: 0, fill: "none", "stroke-linecap": "round" }, cursor);
+  ["#111", "#fff"].forEach((c, i) => el("path", { d: "M-16 0 H16 M0 -16 V16", stroke: c, "stroke-width": i ? 2.5 : 6 }, cross));
 
   /* ---------- per-frame scene state helpers ---------- */
   let state;
@@ -468,6 +514,8 @@
     if (q > 0 && q < 1) { state.dblclick = [x, y, q]; if (key) state.bbPress = [key, q]; }
   }
   const BBY = 139;
+  // The part of slide 2 that gets cropped: the list and everything drawn on it.
+  const CROP_FROM = [120, 312], CROP_TO = [640, 676];
   // Whole-screen zoom keeps the point under the pointer still.
   const ZF = [400, 400];
   const zoomPt = (p, s) => [ZF[0] + (p[0] - ZF[0]) * s, ZF[1] + (p[1] - ZF[1]) * s];
@@ -723,17 +771,36 @@
         else if (p >= 1) state.cursor = zoomPt([596, 409], 2);
         else route(t, [[0, 0.1, [330, 190], ZF], [0.4, 0.54, ZF, start]]);
       } },
-    { say: "While drawing, <kbd>S</kbd> saves a screenshot.\nDrawings in, toolbar out.", keys: [[0.01, K("option", "shift", "z")], [0.5, K("s")]],
+    { say: "<kbd>⌥⇧C</kbd> copies your whole screen.\nDrawings in, toolbar out.", aside: "Works any time, drawing or not. While drawing, <kbd>S</kbd> saves a file instead.", dur: 4200,
+      keys: [[0.01, K("option", "shift", "z")], [0.12, []], [0.46, K("option", "shift", "c")]],
       run(t) {
         slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
         state.halo = 1; state.cursorMode = "draw"; state.color = C.green;
-        state.wz = 1 - easeInOut(seg(t, 0.02, 0.14));
+        state.wz = 1 - easeInOut(seg(t, 0.02, 0.12));
         state.toolbar = 1;
-        moveCursor(zoomPt([596, 409], 2), along(M.mobileRing, 0), seg(t, 0.05, 0.18));
-        drawWithCursor("mobileRing", easeInOut(seg(t, 0.18, 0.4)));
-        if (t > 0.4) moveCursor(along(M.mobileRing, 1), [1160, 470], seg(t, 0.4, 0.55));
-        state.flash = seg(t, 0.55, 0.6) * (1 - seg(t, 0.6, 0.78));
-        if (t > 0.62) showToast("Screenshot saved to Desktop", Math.min(seg(t, 0.62, 0.7), 1 - seg(t, 0.94, 1)));
+        moveCursor(zoomPt([596, 409], 2), along(M.mobileRing, 0), seg(t, 0.04, 0.15));
+        drawWithCursor("mobileRing", easeInOut(seg(t, 0.15, 0.34)));
+        if (t > 0.34) moveCursor(along(M.mobileRing, 1), [1160, 470], seg(t, 0.34, 0.46));
+        state.flash = seg(t, 0.5, 0.54) * (1 - seg(t, 0.54, 0.68));
+        state.shot = easeOut(seg(t, 0.62, 0.7));
+      } },
+    { say: "Only need part of it? Click the preview, drag over what you want, press <kbd>return</kbd>.", aside: "Now paste it anywhere.", dur: 5600,
+      keys: [[0.66, K("return")], [0.78, []]],
+      run(t) {
+        slide1.setAttribute("opacity", 0); slide2.setAttribute("opacity", 1);
+        const open = t >= 0.2 && t < 0.77;
+        // The crop screen covers the toolbar and the cursor ring.
+        state.halo = open ? 0 : 1; state.toolbar = open ? 0 : 1;
+        state.color = C.green; state.cursorMode = open ? "cross" : t < 0.2 ? "pointer" : "draw";
+        state.shot = t < 0.2 ? 1 : 0; state.shotHover = t > 0.12;
+        const drag = easeInOut(seg(t, 0.42, 0.6));
+        state.crop = open ? { o: Math.min(seg(t, 0.2, 0.23), 1 - seg(t, 0.74, 0.77)), drag, bar: t < 0.42 ? "hint" : t >= 0.62 ? "done" : null } : null;
+        const at = [CARD.x + 262, CARD.y + 128];
+        route(t, [[0.02, 0.14, [1160, 470], at], [0.27, 0.4, at, CROP_FROM], [0.8, 0.95, CROP_TO, [1160, 470]]]);
+        if (t >= 0.42 && t < 0.8) state.cursor = [lerp(CROP_FROM[0], CROP_TO[0], drag), lerp(CROP_FROM[1], CROP_TO[1], drag)];
+        const q = seg(t, 0.15, 0.2);
+        if (q > 0 && q < 1) { const r = ripples[0]; r.setAttribute("cx", at[0]); r.setAttribute("cy", at[1]); r.setAttribute("r", 20 + 40 * easeOut(q)); r.setAttribute("opacity", 1 - q); r.setAttribute("stroke", C.red); }
+        if (t > 0.77) showToast("Cropped screenshot copied", Math.min(seg(t, 0.78, 0.82), 1 - seg(t, 0.96, 1)));
       } },
 
     // 8. Whiteboard
@@ -1074,7 +1141,8 @@
     // cursor
     const mode = state.cursorMode;
     cursor.setAttribute("transform", `translate(${cx} ${cy})`);
-    pointer.setAttribute("opacity", mode === "hand" ? 0 : 1);
+    pointer.setAttribute("opacity", mode === "hand" || mode === "cross" ? 0 : 1);
+    cross.setAttribute("opacity", mode === "cross" ? 1 : 0);
     hand.setAttribute("opacity", mode === "hand" ? 1 : 0);
     hand.setAttribute("transform", "translate(-12 -2)");
     indicator.setAttribute("opacity", mode === "draw" ? 1 : 0);
@@ -1089,6 +1157,36 @@
       toast.setAttribute("transform", `translate(0 ${8 * (1 - state.toast.o)})`);
     } else {
       toast.setAttribute("opacity", 0);
+    }
+
+    // copy preview and crop screen
+    const sh = state.shot || 0;
+    shot.setAttribute("display", sh > 0 ? "inline" : "none");
+    shot.setAttribute("opacity", sh);
+    shot.setAttribute("transform", `translate(0 ${18 * (1 - sh)})`);
+    cropPill.setAttribute("fill", state.shotHover ? "#fff" : "rgba(255,255,255,0.16)");
+    cropLabel.setAttribute("fill", state.shotHover ? "#000" : "#fff");
+    cropLabel.setAttribute("stroke", "none");
+    cropLabel.firstChild.setAttribute("stroke", state.shotHover ? "#000" : "#fff");
+    const cr = state.crop;
+    crop.setAttribute("display", cr ? "inline" : "none");
+    if (cr) {
+      crop.setAttribute("opacity", cr.o);
+      const q = cr.drag;
+      const [x0, y0] = CROP_FROM, x1 = lerp(x0, CROP_TO[0], q), y1 = lerp(y0, CROP_TO[1], q);
+      cropDim.setAttribute("d", "M0 0H1440V900H0Z" + (q > 0 ? `M${x0} ${y0}H${x1}V${y1}H${x0}Z` : ""));
+      cropBox.setAttribute("opacity", q > 0 ? 1 : 0);
+      cropBox.setAttribute("x", x0); cropBox.setAttribute("y", y0);
+      cropBox.setAttribute("width", x1 - x0); cropBox.setAttribute("height", y1 - y0);
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      [[x0, y0], [mx, y0], [x1, y0], [x0, my], [x1, my], [x0, y1], [mx, y1], [x1, y1]].forEach(([x, y], i) => {
+        cropKnobs[i].setAttribute("cx", x); cropKnobs[i].setAttribute("cy", y); cropKnobs[i].setAttribute("opacity", q > 0 ? 1 : 0);
+      });
+      // Like the app, the bar stays out of the way during the drag.
+      cropHint.setAttribute("display", cr.bar === "hint" ? "inline" : "none");
+      cropHint.setAttribute("transform", "translate(720 450)");
+      cropDone.setAttribute("display", cr.bar === "done" ? "inline" : "none");
+      cropDone.setAttribute("transform", `translate(${mx} ${y1 + 49})`);
     }
 
     // keys
