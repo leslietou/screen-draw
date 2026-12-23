@@ -2,13 +2,19 @@ import AppKit
 import CoreImage
 @preconcurrency import ScreenCaptureKit
 
+extension NSWindow {
+    /// The number captures know this window by. Nil while it isn't on screen: AppKit then reports -1,
+    /// sometimes even for a window that says it's visible, like the menu bar icon's.
+    var captureID: CGWindowID? { windowNumber > 0 ? CGWindowID(exactly: windowNumber) : nil }
+}
+
 /// Grabs still images of a display with ScreenCaptureKit.
 enum ScreenCapturer {
     /// Our own windows that should never appear in a capture (toolbar, halo, zoom).
     @MainActor
     static func ownWindowsToSkip() -> Set<CGWindowID> {
-        let canvases = Set(AppController.shared.overlay.windows.values.map { CGWindowID($0.windowNumber) })
-        return Set(NSApp.windows.filter { $0.isVisible }.map { CGWindowID($0.windowNumber) }).subtracting(canvases)
+        let canvases = Set(AppController.shared.overlay.windows.values.compactMap(\.captureID))
+        return Set(NSApp.windows.filter { $0.isVisible }.compactMap(\.captureID)).subtracting(canvases)
     }
 
     static func filter(for displayID: CGDirectDisplayID, skipping skip: Set<CGWindowID>) async throws -> (SCContentFilter, SCDisplay) {

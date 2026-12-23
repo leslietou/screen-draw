@@ -56,6 +56,7 @@ public final class ToolbarController {
         let show = state.annotating && store.settings.toolbar.visible
         if show {
             let p = panel ?? makePanel()
+            p.level = state.settingsPause ? WindowLevels.toolbarUnderSettings : WindowLevels.toolbar
             model.refresh()
             p.layoutIfNeeded()
             sizeToFit()

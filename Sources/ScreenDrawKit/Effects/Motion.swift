@@ -8,6 +8,9 @@ public enum Motion {
     public static let toastIn: CFTimeInterval = 0.15
     public static let toastHold: TimeInterval = 1.4
     public static let toastOut: CFTimeInterval = 0.25
+    /// How long the screenshot preview waits for a click.
+    public static let previewHold: TimeInterval = 6
+    public static let previewIn: CFTimeInterval = 0.2
     public static let ripple: CFTimeInterval = 0.4
     public static let pulse: CFTimeInterval = 0.9
     public static let haloIdleHide: TimeInterval = 0.9

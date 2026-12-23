@@ -121,6 +121,7 @@ public enum Action: String, CaseIterable, Codable {
         case .spotlight: return .optShift(kVK_ANSI_S)
         case .magnifier: return .optShift(kVK_ANSI_M)
         case .zoom: return .optShift(kVK_ANSI_Z)
+        case .screenshotCopy: return .optShift(kVK_ANSI_C)
         // Click-through mode hands the keyboard to your apps, so I can't turn it off. This can.
         case .interactive: return .optShift(kVK_ANSI_I)
         case .haloBigger: return .optShift(kVK_ANSI_Equal)

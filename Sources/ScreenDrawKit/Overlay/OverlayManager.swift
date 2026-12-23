@@ -9,6 +9,12 @@ public final class OverlayManager {
     public private(set) var boards: [String: Document] = [:]
     public private(set) var activeID: CGDirectDisplayID?
 
+    /// Drops the drawings under the Settings window while it's open. They stay above your apps.
+    var lowered = false {
+        didSet { for w in windows.values { w.level = level } }
+    }
+    private var level: NSWindow.Level { lowered ? WindowLevels.canvasUnderSettings : WindowLevels.canvas }
+
     public init() {}
 
     // MARK: displays
@@ -98,6 +104,7 @@ public final class OverlayManager {
             return w
         }
         let w = CanvasWindow(screen: screen, displayID: id, document: doc)
+        w.level = level
         windows[id] = w
         return w
     }

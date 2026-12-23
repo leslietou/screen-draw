@@ -236,6 +236,8 @@ public final class AppController {
 
     public func stopAnnotation() {
         guard state.annotating else { return }
+        let settingsUp = state.settingsPause
+        endSettingsPause()
         overlay.activeCanvas?.textEditor.commit()
         if state.whiteboardOn {
             state.whiteboardOn = false
@@ -251,8 +253,36 @@ public final class AppController {
         fade.cancel()
         toolbar.refresh()
         effects.refresh()
-        focus.restore()
+        // Settings is in front, so leave it there.
+        if !settingsUp { focus.restore() }
         if keep { saveDrawings() }
+    }
+
+    // MARK: Settings while drawing
+
+    /// Settings opened: keep the drawings up, but let it sit on top and take the mouse and keyboard.
+    func pauseForSettings() {
+        guard state.annotating, !state.settingsPause else { return }
+        state.settingsPause = true
+        overlay.lowered = true
+        pauseFade(true)
+        updateInputMode(force: true)
+        toolbar.refresh()
+    }
+
+    /// Settings closed: draw again where you left off. Marks get their full fade time back.
+    func resumeFromSettings() {
+        guard state.settingsPause else { return }
+        endSettingsPause()
+        updateInputMode(force: true)
+        toolbar.refresh()
+    }
+
+    private func endSettingsPause() {
+        guard state.settingsPause else { return }
+        state.settingsPause = false
+        overlay.lowered = false
+        pauseFade(false)
     }
 
     /// Whiteboard: show the board on the pointer's display.
@@ -284,12 +314,12 @@ public final class AppController {
         if g.capsLockToggle && modifiers.capsLock { override = true }
         var catching = g.interactiveMode ? override : !override
         if state.whiteboardOn { catching = true }
-        if state.permissionSetup { catching = false }
+        if state.permissionSetup || state.settingsPause { catching = false }
         if !catching, overlay.activeCanvas?.tools.isDrawing == true { return }
         guard force || catching != state.catchingMouse else { return }
         state.catchingMouse = catching
         overlay.setCatching(catching)
-        if !catching && g.interactiveMode {
+        if !catching && g.interactiveMode && !state.settingsPause {
             overlay.releaseKeyboard()
             focus.restore()
         }

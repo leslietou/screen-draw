@@ -6,13 +6,22 @@ import UniformTypeIdentifiers
 final class ScreenshotService {
     private var store: SettingsStore { SettingsStore.shared }
     private var busy = false
+    private let preview = ScreenshotPreview()
+    private let cropper = CropController()
 
     func take(copy: Bool) {
         ScreenCapturePermission.ensure { [weak self] in self?.capture(copy: copy) }
     }
 
+    /// Closes the crop screen if it's open.
+    func cancelCrop() -> Bool {
+        guard cropper.isOpen else { return false }
+        cropper.close()
+        return true
+    }
+
     private func capture(copy: Bool) {
-        guard !busy else { return }
+        guard !busy, !cropper.isOpen else { return }
         let app = AppController.shared
         let screen = app.state.activeDisplay.flatMap(OverlayManager.screen) ?? OverlayManager.screenUnderPointer() ?? NSScreen.main
         guard let screen else { return }
@@ -20,14 +29,32 @@ final class ScreenshotService {
         busy = true
         let id = OverlayManager.displayID(screen)
         let scale = screen.backingScaleFactor
-        let skip = ScreenCapturer.ownWindowsToSkip()
+        var skip = ScreenCapturer.ownWindowsToSkip()
+        // The zoom window hides itself from captures. Let this one see it.
+        let zoomed = (app.extras as? ExtrasController)?.zoom.windowForScreenshot
+        let sharing = zoomed?.sharingType
+        if let zoomed {
+            zoomed.sharingType = .readOnly
+            if let id = zoomed.captureID { skip.remove(id) }
+        }
         Task { @MainActor in
-            defer { self.busy = false }
+            defer { self.busy = false; if let sharing { zoomed?.sharingType = sharing } }
             do {
                 let img = try await ScreenCapturer.image(displayID: id, scale: scale, skipping: skip)
-                if copy { self.copyToClipboard(img, scale: scale) } else { self.save(img) }
+                if copy { self.copied(img, scale: scale, on: screen) } else { self.save(img) }
             } catch {
                 app.toast("Couldn't take the screenshot")
+            }
+        }
+    }
+
+    /// The whole screen is on the clipboard at once. The preview offers a crop for a few seconds.
+    private func copied(_ img: CGImage, scale: CGFloat, on screen: NSScreen) {
+        copyToClipboard(img, scale: scale)
+        preview.show(img, on: screen) { [weak self] in
+            self?.cropper.open(img, on: screen) { cropped in
+                self?.copyToClipboard(cropped, scale: scale)
+                AppController.shared.toast("Cropped screenshot copied")
             }
         }
     }
@@ -37,7 +64,6 @@ final class ScreenshotService {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.writeObjects([ns])
-        AppController.shared.toast("Screenshot copied")
     }
 
     private func save(_ img: CGImage) {

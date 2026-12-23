@@ -31,7 +31,7 @@ struct GeneralSettingsView: View {
                     .font(.callout).foregroundStyle(.secondary)
                 Toggle("Show the tool and color next to the cursor", isOn: $store.settings.general.showToolIndicator)
                 Toggle("Show short messages on screen", isOn: $store.settings.general.showToasts)
-                Text("For example \"Screenshot copied\" or \"Draw mode: hold Fn to click through\". They disappear after a moment.")
+                Text("For example \"Fade off\" or \"Draw mode: hold Fn to click through\". They disappear after a moment.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             Section {

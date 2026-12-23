@@ -189,6 +189,9 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
     private var fullLevel: CGFloat = 2
     var fullScreenActive: Bool { state.zoomOn && capturedMode == .fullScreen }
 
+    /// The zoomed picture, when it's what you see. A screenshot includes it so drawings line up.
+    var windowForScreenshot: NSWindow? { fullScreenActive ? window : nil }
+
     /// Plain scroll moves around; ⌘-scroll zooms toward the pointer.
     func scroll(_ e: NSEvent) {
         guard fullScreenActive else { return }
@@ -239,7 +242,11 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         window.ignoresMouseEvents = false
         if escKey == nil {
-            escKey = HotKeyCenter.shared.addTemporary(keyCode: UInt32(kVK_Escape), modifiers: 0) { [weak self] in self?.stop() }
+            escKey = HotKeyCenter.shared.addTemporary(keyCode: UInt32(kVK_Escape), modifiers: 0) { [weak self] in
+                // Zoom takes every Esc. The crop screen is on top, so it goes first.
+                if (AppController.shared.extras as? ExtrasController)?.screenshots.cancelCrop() == true { return }
+                self?.stop()
+            }
         }
         applyFull()
     }
@@ -495,8 +502,7 @@ final class ZoomController: NSObject, SCStreamOutput, SCStreamDelegate {
         window.orderFrontRegardless()
         if mode == .fullScreen { startFull(at: NSEvent.mouseLocation) } else { follow(NSEvent.mouseLocation) }
         starting = true
-        var skip: Set<CGWindowID> = [CGWindowID(window.windowNumber)]
-        skip.insert(CGWindowID(AppController.shared.effects.window.windowNumber))
+        let skip = Set([window, AppController.shared.effects.window].compactMap(\.captureID))
         let scale = screen.backingScaleFactor
         Task { @MainActor in
             defer { self.starting = false }

@@ -69,8 +69,9 @@ These work in any app. Change them in Settings > Shortcuts.
 | Magnifier | ⌥⇧M |
 | Zoom | ⌥⇧Z |
 | Click-through mode | ⌥⇧I |
+| Copy screenshot | ⌥⇧C |
 
-Every other action can get a global shortcut too: start, stop, wider, thinner, set width, undo, redo, clear, toggle fade, every tool and color, spotlight bigger and smaller, magnify more, magnify less, switch magnifier and zoom, save screenshot and copy screenshot. They ship unassigned.
+Every other action can get a global shortcut too: start, stop, wider, thinner, set width, undo, redo, clear, toggle fade, every tool and color, spotlight bigger and smaller, magnify more, magnify less, switch magnifier and zoom, and save screenshot. They ship unassigned.
 
 Pressing ⌥⇧D with the pointer on another display moves drawing to that display instead of stopping.
 
@@ -143,7 +144,9 @@ On the board, Esc first clears the selection. Press it again to leave.
   - Esc exits, and so does ⌥⇧Z. Zooming all the way out stops at 100%. A label at the top shows the level and "Esc to exit" for a moment.
   - You can keep drawing while zoomed: marks grow with it and land under the pen. While a drawing tool is on, dragging draws; scroll still moves around.
   - Set the level, view size, shape, border and dim in Settings > More tools.
-- **Screenshots**: S while drawing saves the display, drawings included, to a folder you pick once. The copy shortcut puts it on the clipboard instead. The toolbar and cursor highlight are left out.
+- **Copy screenshot (⌥⇧C)**, also on the toolbar, puts the whole display on the clipboard, drawings included. The toolbar and cursor highlight are left out.
+  - A preview shows in the corner for a few seconds. Click it to crop: drag over the part you want, then press Return. The crop replaces the full screenshot on the clipboard. Esc keeps the full one.
+- **Save screenshot**: S while drawing saves the display to a folder you pick once.
 
 ## Modes
 
@@ -234,7 +237,7 @@ Use `open -g` so the link does not bring Screen Draw to the front.
 
 ## Toolbar and menu
 
-The toolbar's right end has buttons for Whiteboard, Cursor highlight, Spotlight, Magnifier, Zoom and Click-through mode (each lights up while on), and a gear for Settings. Hover any button for its name and shortcut.
+The toolbar's right end has buttons for Whiteboard, Cursor highlight, Spotlight, Magnifier, Zoom and Click-through mode (each lights up while on), then Copy screenshot and a gear for Settings. Hover any button for its name and shortcut.
 
 Menu bar icon and Dock menu: Annotate screen, Whiteboard, Cursor highlight, Spotlight, Magnifier, Zoom (each flips to "Turn off …" when on), Clear, Show or hide toolbar, Settings, Quit.
 

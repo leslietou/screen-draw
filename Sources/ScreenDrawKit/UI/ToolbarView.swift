@@ -88,6 +88,8 @@ struct ToolbarView: View {
                                : "Click-through mode: let clicks reach your apps") + keys(.interactive),
                        selected: store.settings.general.interactiveMode && !state.whiteboardOn, hint: hint(.interactive),
                        unused: state.whiteboardOn) { perform(.interactive) }
+            Spacer().frame(width: 14)
+            ToolButton(symbol: "doc.on.doc", label: "Copy screenshot" + keys(.screenshotCopy), selected: false) { perform(.screenshotCopy) }
             ToolButton(symbol: "gearshape", label: "Settings (⌘,)", selected: false) { perform(.settings) }
             Spacer().frame(width: 14)
             ToolButton(symbol: "xmark", label: "Stop annotating (Esc)", selected: false) { perform(.stop) }
@@ -112,8 +114,9 @@ struct ToolbarView: View {
             .accessibilityLabel("Drawing tools are paused. \(text)")
     }
 
-    /// Click-through mode: how to draw. Draw mode with the switch key held: let go to draw again.
+    /// Settings open: close it. Click-through mode: how to draw. Draw mode with the switch key held: let go to draw again.
     private var wakeText: String {
+        if state.settingsPause { return "Close Settings to draw" }
         if store.settings.general.interactiveMode {
             let a = switchKey
             return "Click-through mode on. " + a.prefix(1).uppercased() + a.dropFirst() + " to draw"

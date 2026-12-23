@@ -7,4 +7,5 @@ func runExtraSuites() {
     flowchartSuite()
     zoomSpotlightSuite()
     captureSuite()
+    cropSuite()
 }

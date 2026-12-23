@@ -53,7 +53,12 @@ public final class CanvasWindow: NSPanel {
 
 public enum WindowLevels {
     public static let canvas = NSWindow.Level.screenSaver
+    /// While Settings is open: drawings, then the toolbar, then Settings (.floating, like the color picker it opens).
+    static let canvasUnderSettings = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue - 2)
+    static let toolbarUnderSettings = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue - 1)
     public static let effects = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
     public static let toolbar = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 2)
     public static let zoom = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 3)
+    /// The screenshot preview and the crop screen cover everything else.
+    static let screenshot = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 5)
 }

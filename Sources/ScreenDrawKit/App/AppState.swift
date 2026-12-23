@@ -22,6 +22,8 @@ public final class AppState: ObservableObject {
     /// The Screen Recording setup is on screen. Clicks pass through the drawing layer so you
     /// can use the dialog and System Settings without holding Fn.
     @Published public var permissionSetup = false
+    /// Settings was opened while drawing. Drawings stay up, but drawing and fading wait until it closes.
+    @Published public var settingsPause = false
     @Published public var textEditing = false
     /// The display currently being drawn on.
     @Published public var activeDisplay: CGDirectDisplayID?
